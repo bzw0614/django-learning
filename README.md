@@ -1,12 +1,12 @@
 # Django 学习实验室
 
 一个**可以边读教程、边跑代码、边看效果**的综合 Django 学习项目。
-内置 21 章中文教程、13 个可交互实验室、一个完整博客、一套 DRF 接口和 100+ 自动化测试，
+内置 21 章中文教程、13 个可交互实验室、一个完整博客、一套 DRF 接口和 120+ 自动化测试，
 所有示例都能直接运行、修改、观察效果。
 
 - Python 3.13 / Django 5.1.15 / Django REST framework 3.18
-- 数据库默认 SQLite（零配置），可切换 MySQL / PostgreSQL
-- 无前端构建工具、无 CDN 依赖，离线可用
+- 数据库：MySQL 8.0（远程 RDS，连接信息在 `.env`），也可一键切回 SQLite / PostgreSQL
+- 前端零构建工具、无 CDN 依赖；切回 SQLite 模式下完全离线可用
 - Windows / macOS / Linux 均可运行（本项目在 Windows + conda 环境下开发验证）
 
 ---
@@ -57,12 +57,15 @@ pip install -r requirements.txt
 # 1) 检查配置
 python manage.py check
 
-# 2) 建表（SQLite 会自动创建 db.sqlite3）
+# 2) 建表（连接 .env 中配置的 MySQL 库 django_learning）
 python manage.py migrate
 
 # 3) 生成演示数据（用户、文章、评论、点赞、反馈……）
 python manage.py seed_demo
 ```
+
+> 说明：本项目当前使用远程 MySQL（`.env` 已配置好），该库已建好、迁移与演示数据也已完成，重复执行以上命令是幂等的。
+> 如果你的环境访问不了这个 MySQL，把 `.env` 里的 `DB_*` 变量全部注释掉即可回退 SQLite（见[数据库切换](#数据库切换)）。
 
 ### 3. 启动
 
@@ -283,27 +286,34 @@ DJANGO_LOG_LEVEL=INFO
 
 ## 数据库切换
 
-默认 SQLite（`db.sqlite3`），零配置。要使用 MySQL：
+本项目当前使用 **MySQL 8.0（远程 RDS）**，连接信息只放在 `.env`（已被 git 忽略，不会提交）：
 
 ```ini
-# .env
 DB_ENGINE=mysql
 DB_NAME=django_learning
-DB_USER=root
-DB_PASSWORD=your-password
-DB_HOST=127.0.0.1
-DB_PORT=3306
+DB_USER=dms_user_4ever
+DB_PASSWORD=******          # 真实密码只在 .env 中
+DB_HOST=personal-db-4ever.mysql.rds.aliyuncs.com
+DB_PORT=23123
+DB_CONN_MAX_AGE=60          # 复用连接，减少远程握手开销
 ```
 
-然后安装驱动并重新迁移：
+几个要点：
 
-```bash
-pip install mysqlclient
-python manage.py migrate
-```
+- 字符集必须是 `utf8mb4`，否则中文/emoji 会出问题。本项目建库语句：
+  `CREATE DATABASE django_learning DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`
+- `.env` 的 `DB_*` 由 `config/settings/base.py` 读取并拼成 `DATABASES`，不需要改代码；
+  改完 `.env` 要重启 `runserver` 才生效。
+- 远程库单次连接有 0.1~0.3s 延迟，`DB_CONN_MAX_AGE=60` 会让每个进程复用连接。
+- 想切回 SQLite：把 `.env` 里所有 `DB_*` 变量注释掉，再 `python manage.py migrate`，会使用项目根目录的
+  `db.sqlite3`（SQLite 零依赖、完全离线）。注意两种数据库的数据不会自动同步，演示数据用
+  `python manage.py seed_demo --reset` 重新生成即可。
+- 想切 PostgreSQL：`DB_ENGINE=postgres` + `pip install "psycopg[binary]"`。
+- 旧脚手架时代留下的 `db.sqlite3` 已不再使用，可自行删除；切换 MySQL 前的旧数据备份在
+  `backups/django_learning_before_switch.sql`（`backups/` 已被 git 忽略）。
 
-PostgreSQL 同理，设置 `DB_ENGINE=postgres` 并安装 `psycopg[binary]`。
-**注意**：更换数据库后旧数据不会自动迁移；学习阶段建议保留 SQLite。
+> 生产环境请用独立的数据库实例和最小权限账号，不要把 RDS 的高权限账号带进生产配置；
+> 详见 `docs/17-安全与部署.md` 与 `config/settings/prod.py`。
 
 ---
 
@@ -321,7 +331,9 @@ python manage.py test --verbosity 2   # 显示每个用例
 - `blog/tests.py`：模型与 QuerySet、列表/详情、CRUD 权限、评论、点赞、Feed、Sitemap
 - `api/tests.py`：匿名/登录/Token 认证、对象级权限、分页、过滤、自定义 action
 
-测试使用独立的测试数据库，不会污染 `db.sqlite3`。
+测试使用独立的测试数据库：在本项目中会创建 `test_django_learning`（MySQL），跑完自动销毁，
+不会污染 `django_learning` 里的演示数据；SQLite 模式下则使用内存库。远程 MySQL 上的测试会比
+本地 SQLite 慢一些，属正常现象。账号需要 `CREATE/DROP` 权限才能在 MySQL 上建测试库。
 
 ---
 
@@ -358,9 +370,15 @@ HTTPS/HSTS/安全 Cookie 已开启、静态与媒体文件交给 Nginx/WhiteNois
 **Q：想看到 ORM 生成的 SQL？**
 在 `.env` 设置 `DJANGO_LOG_SQL=1` 并重启；或直接访问 `/lab/orm/`。
 
+**Q：启动时报 `Can't connect to MySQL server` / 连接超时？**
+先确认网络能访问 RDS 主机与端口（`Test-NetConnection 主机 -Port 23123`），再检查 `.env` 的
+`DB_HOST`、`DB_PORT`、`DB_USER`、`DB_PASSWORD`、`DB_NAME` 是否正确，最后确认账号对目标库有权限。
+不想连 MySQL 时，注释掉 `.env` 里全部 `DB_*` 变量即可回退 SQLite。
+
 **Q：`mysqlclient` 安装失败？**
-Windows 上需要编译环境。可改用 `pip install PyMySQL`，并在 `config/__init__.py` 中加入
-`import pymysql; pymysql.install_as_MySQLdb()`。学习阶段用默认 SQLite 即可。
+本项目 conda 环境（`python-learn`）已预装 `mysqlclient`。换机器时如遇编译失败，可改用
+`pip install PyMySQL`，并在 `config/__init__.py` 中加入
+`import pymysql; pymysql.install_as_MySQLdb()`。
 
 ---
 

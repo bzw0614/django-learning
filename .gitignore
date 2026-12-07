@@ -30,3 +30,6 @@ htmlcov/
 # 演示命令产生的文件
 exports/
 sent_emails/
+
+# 数据库备份
+backups/

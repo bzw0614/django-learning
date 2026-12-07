@@ -4,13 +4,14 @@ Django==5.1.15
 djangorestframework==3.18.3
 Pillow==12.3.0
 
-# ---- 可选依赖 ----
-# MySQL：默认使用 SQLite 无需安装；只有 DB_ENGINE=mysql 时才需要
-# Windows 上安装 mysqlclient 若失败，可改用同作者的纯 Python 驱动：
+# ---- 数据库驱动 ----
+# 本项目当前使用 MySQL 8（见 .env 的 DB_ENGINE=mysql），必须安装：
+mysqlclient==2.3.2
+# Windows 上安装 mysqlclient 若失败，可改用纯 Python 驱动：
 #   pip install PyMySQL，并在 config/__init__.py 中加入 pymysql.install_as_MySQLdb()
-# mysqlclient==2.3.2
+# 想回退 SQLite 时不需要任何数据库驱动（Python 内置 sqlite3）。
 
-# PostgreSQL 驱动
+# PostgreSQL 驱动（使用 DB_ENGINE=postgres 时才需要）
 # psycopg[binary]==3.1.19
 
 # 生产部署（见 docs/17）

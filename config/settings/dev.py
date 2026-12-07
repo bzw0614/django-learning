@@ -26,7 +26,8 @@ INTERNAL_IPS = ["127.0.0.1"]
 # 邮件直接打印到控制台，方便观察密码重置邮件内容
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# 默认使用 SQLite；如果你在 .env 里配置了 DB_ENGINE=mysql，base.py 已经处理好了
+# 数据库由 base.py 根据 .env 的 DB_ENGINE 决定：
+# 本项目当前是 MySQL（DB_ENGINE=mysql）；不配置 DB_* 时回退 SQLite。
 
 # ---------------------------------------------------------------------------
 # 可选：打印每一条 SQL（学习 ORM 时非常有用）

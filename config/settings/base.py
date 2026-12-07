@@ -117,8 +117,9 @@ ASGI_APPLICATION = "config.asgi.application"
 # ---------------------------------------------------------------------------
 # 数据库
 # ---------------------------------------------------------------------------
-# 默认 SQLite：零配置、开箱即用，适合学习。
-# 想切 MySQL：在 .env 中设置 DB_ENGINE=mysql 并填好 DB_* 变量（见 .env.example）。
+# 未设置 DB_ENGINE（或设为 sqlite）时使用 SQLite：零配置、开箱即用。
+# 本项目实际的 .env 当前配置为远程 MySQL（DB_ENGINE=mysql，见 .env / .env.example）。
+# 想切 MySQL：设置 DB_ENGINE=mysql 并填好 DB_* 变量；
 # 想切 PostgreSQL：DB_ENGINE=postgres（需要 psycopg）。
 DB_ENGINE = env_str("DB_ENGINE", "sqlite").lower()
 

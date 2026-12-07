@@ -35,6 +35,6 @@
 <div class="note tip">
   <p class="note-title">把 SQL 打在控制台</p>
   在 <code>.env</code> 里设置 <code>DJANGO_LOG_SQL=1</code> 后重启服务，终端会打印每一条真实执行的 SQL。
-  想看到更精确的执行计划，可以在 SQLite 命令行里执行 <code>EXPLAIN QUERY PLAN &lt;SQL&gt;</code>。
+  想看到更精确的执行计划：MySQL 里执行 <code>EXPLAIN &lt;SQL&gt;</code>；SQLite 模式则用 <code>EXPLAIN QUERY PLAN &lt;SQL&gt;</code>。
 </div>
 {% endblock %}
