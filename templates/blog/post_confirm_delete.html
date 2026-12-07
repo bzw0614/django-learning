@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}删除文章 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'blog:post_list' %}">博客</a><span class="sep">/</span>
+  <span>删除文章</span>
+</div>
+
+<div class="card form-card">
+  <h1>确认删除这篇文章？</h1>
+  <p class="muted">删除后无法恢复，关联的评论和点赞也会一并删除。</p>
+
+  <div class="note warn">
+    <p class="note-title">{{ post.title }}</p>
+    <p class="small mb-0">
+      作者：{{ post.author.display_name }} · 状态：{{ post.get_status_display }} ·
+      创建于 {{ post.created_at|date:"Y-m-d H:i" }}
+    </p>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button class="btn btn-danger" type="submit">确认删除</button>
+      <a class="btn" href="{{ post.get_absolute_url }}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

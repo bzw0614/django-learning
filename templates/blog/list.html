@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}博客 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>📝 博客</h1>
+    <p class="sub">一个完整的增删改查示例：分页、搜索、分类、标签、草稿、浏览量、评论与点赞。</p>
+  </div>
+  <div class="flex gap-1 wrap">
+    <a class="btn" href="{% url 'blog:post_feed' %}" target="_blank" rel="noopener">RSS 订阅</a>
+    <a class="btn btn-primary" href="{% url 'blog:post_create' %}">写文章</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{% url 'blog:post_list' %}">
+  <input class="form-control search-input" type="search" name="search"
+         value="{{ search }}" placeholder="搜索标题、摘要、正文或标签……">
+  {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+  {% if current_tag %}<input type="hidden" name="tag" value="{{ current_tag }}">{% endif %}
+  <select name="ordering" data-auto-submit aria-label="排序方式">
+    <option value="newest" {% if ordering == "newest" %}selected{% endif %}>最新发布</option>
+    <option value="popular" {% if ordering == "popular" %}selected{% endif %}>最多阅读</option>
+  </select>
+  <button class="btn btn-primary" type="submit">搜索</button>
+  {% if search or current_category or current_tag %}
+    <a class="btn" href="{% url 'blog:post_list' %}">清除筛选</a>
+  {% endif %}
+</form>
+
+<div class="chip-row">
+  <a class="chip {% if not current_category %}active{% endif %}"
+     href="?{% query_string category='' page=1 %}">全部分类</a>
+  {% for category in categories %}
+    <a class="chip {% if category.slug == current_category %}active{% endif %}"
+       href="?{% query_string category=category.slug page=1 %}">
+      {{ category.name }}（{{ category.post_count }}）
+    </a>
+  {% endfor %}
+</div>
+
+{% if tags %}
+<div class="chip-row">
+  <span class="small muted">标签：</span>
+  {% for tag in tags %}
+    <a class="chip {% if tag.slug == current_tag %}active{% endif %}"
+       href="?{% query_string tag=tag.slug page=1 %}">#{{ tag.name }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<p class="small muted mb-2">
+  共 <strong>{{ total_count }}</strong> 篇文章
+  {% if search %} · 搜索「{{ search }}」{% endif %}
+  {% if current_tag %} · 标签 #{{ current_tag }}{% endif %}
+</p>
+
+{% if posts %}
+  <div class="post-list">
+    {% for post in posts %}
+      <article class="post-card">
+        {% if post.cover %}
+          <img class="post-cover" src="{{ post.cover.url }}" alt="{{ post.title }} 封面">
+        {% endif %}
+        <div class="post-card-body">
+          <div class="post-meta">
+            {% if post.category %}
+              <a class="tag" href="{% url 'blog:post_list' %}?category={{ post.category.slug }}">{{ post.category.name }}</a>
+            {% endif %}
+            <span>{{ post.author.display_name }}</span>
+            <span class="dot">·</span>
+            <span>{{ post.published_at|default:post.created_at|date:"Y-m-d" }}</span>
+            <span class="dot">·</span>
+            <span>{{ post.views }} 次阅读</span>
+            <span class="dot">·</span>
+            <span>{{ post.comments.count }} 条评论</span>
+          </div>
+          <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+          <p class="post-excerpt">
+            {{ post.excerpt|default:post.content|truncatechars:110 }}
+          </p>
+          <div class="flex gap-1 wrap">
+            {% for tag in post.tags.all %}<span class="tag">#{{ tag.name }}</span>{% endfor %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% include "partials/pagination.html" %}
+{% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <p>{% if search or current_category or current_tag %}没有符合条件的文章，换个关键词试试。{% else %}还没有文章。{% endif %}</p>
+    {% if user.is_authenticated %}
+      <p><a class="btn btn-primary" href="{% url 'blog:post_create' %}">写第一篇文章</a></p>
+    {% else %}
+      <p><a class="btn btn-primary" href="{% url 'accounts:login' %}">登录后写文章</a></p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

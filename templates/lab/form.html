@@ -1,0 +1,82 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}表单校验 · {{ site_name }}{% endblock %}
+{% block lab_title %}表单与 ModelForm{% endblock %}
+{% block lab_intro %}ModelForm 自动生成字段、服务端校验、错误回显，以及表单成功后必须掌握的重定向模式（PRG）。{% endblock %}
+{% block lab_chapter %}06{% endblock %}
+{% block lab_file %}core/forms.py → FeedbackForm · core/models.py → Feedback{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>提交一条学习反馈</h2>
+    <p class="muted small">
+      校验规则来自 <code>FeedbackForm</code>：内容至少 10 个字；评分 ≤ 2 时必须留邮箱。
+      故意填错试试，观察错误如何回显。
+    </p>
+    <form method="post" class="form-card">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.email %}
+      {% include "partials/form_field.html" with field=form.rating %}
+      {% include "partials/form_field.html" with field=form.message %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">提交反馈</button>
+        <span class="small muted">当前是 {% if is_bound %}已绑定数据的表单（POST 后）{% else %}未绑定表单（首次打开）{% endif %}</span>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>PRG 模式（Post → Redirect → Get）</h2>
+      <p>表单校验通过后，视图执行 <code>return redirect("core:lab_form")</code>，而不是直接渲染页面。</p>
+      <pre><code class="language-python">if form.is_valid():
+    feedback = form.save()
+    messages.success(request, "反馈已保存！")
+    return redirect("core:lab_form")   # PRG
+else:
+    messages.error(request, "校验失败")</code></pre>
+      <p class="small muted">好处：刷新页面不会重复提交；浏览器前进后退行为正常；配合 messages 框架显示一次性提示。</p>
+    </div>
+
+    <div class="card">
+      <h2>最近 5 条反馈</h2>
+      {% if recent %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>昵称</th><th>满意度</th><th>内容</th></tr></thead>
+            <tbody>
+              {% for item in recent %}
+                <tr>
+                  <td>{{ item.name }}</td>
+                  <td>{% for _ in ""|rjust:item.rating %}★{% endfor %}</td>
+                  <td>{{ item.message|truncatechars:28 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">还没有反馈，提交第一条吧。</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">源码对照：单字段校验与跨字段校验</p>
+  <pre><code class="language-python">def clean_message(self):          # 单字段校验
+    message = self.cleaned_data["message"].strip()
+    if len(message) &lt; 10:
+        raise forms.ValidationError("反馈内容至少 10 个字")
+    return message
+
+def clean(self):                  # 跨字段校验
+    cleaned_data = super().clean()
+    if cleaned_data.get("rating", 5) &lt;= 2 and not cleaned_data.get("email"):
+        self.add_error("email", "评分较低时请留下邮箱")
+    return cleaned_data</code></pre>
+</div>
+{% endblock %}

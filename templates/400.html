@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}400 请求有误 · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <p class="error-code">400</p>
+  <h1>请求参数不正确</h1>
+  <p class="muted">服务器无法理解这个请求。检查一下表单或链接，然后再试一次。</p>
+  <p><a class="btn btn-primary" href="{% url 'core:home' %}">返回学习中心</a></p>
+</section>
+{% endblock %}

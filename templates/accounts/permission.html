@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}权限演示 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'core:home' %}">学习中心</a><span class="sep">/</span>
+  <a href="{% url 'accounts:profile' %}">个人中心</a><span class="sep">/</span>
+  <span>权限演示</span>
+</div>
+
+<div class="page-head">
+  <div>
+    <h1>🔐 权限演示</h1>
+    <p class="sub">当前用户：{{ user.display_name }}（@{{ user.username }}）</p>
+  </div>
+  <span class="badge">第 09 章</span>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>常见权限判断</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>判断表达式</th><th>结果</th></tr></thead>
+        <tbody>
+          {% for expr, result in checks %}
+            <tr>
+              <td class="mono small">{{ expr }}</td>
+              <td>{% if result %}<span class="badge">True</span>{% else %}<span class="badge badge-muted">False</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted mt-2">模型权限由 Django 自动创建，命名规则：<code>&lt;app&gt;.&lt;add|change|delete|view&gt;_&lt;model&gt;</code>。</p>
+  </div>
+
+  <div class="card">
+    <h2>我的分组与权限</h2>
+    <dl class="kv">
+      <dt>分组</dt>
+      <dd>{% for group in groups %}<span class="tag">{{ group.name }}</span>{% empty %}<span class="muted">不属于任何分组</span>{% endfor %}</dd>
+      <dt>is_staff</dt><dd>{{ user.is_staff }}</dd>
+      <dt>is_superuser</dt><dd>{{ user.is_superuser }}</dd>
+      <dt>权限总数</dt><dd>{{ permissions|length }}</dd>
+    </dl>
+    {% if permissions %}
+      <p class="mt-2">{% for perm in permissions %}<span class="tag mono">{{ perm }}</span> {% endfor %}</p>
+    {% endif %}
+    <p class="mt-2">
+      <a class="btn btn-sm" href="{% url 'accounts:staff_only' %}">访问「仅 staff」页面 →</a>
+    </p>
+    <p class="small muted">如果你不是 staff，点这个链接会得到 403 页面（已登录但无权限）。</p>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">三种访问控制写法</p>
+  <pre><code class="language-python"># 1. 函数视图装饰器
+@login_required
+@permission_required("blog.add_post", raise_exception=True)
+def create_post(request): ...
+
+# 2. 类视图 Mixin
+class PostCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    permission_required = "blog.add_post"
+
+# 3. 自定义判断：显式抛 PermissionDenied（本项目 staff_only 使用）
+@login_required
+def staff_only(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("只有 staff 可以访问")
+    return render(request, "accounts/staff_only.html")</code></pre>
+  <p class="small muted">
+    未登录用户访问受保护页面会被重定向到 <code>LOGIN_URL</code> 并带上 <code>?next=</code>；
+    已登录但无权限则会收到 403。注意 <code>@user_passes_test</code> 对未通过者统一重定向到登录页，
+    想要 403 语义时显式抛 <code>PermissionDenied</code> 更准确。
+  </p>
+</div>
+{% endblock %}

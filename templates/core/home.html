@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site_name }} · 系统学习 Django{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Django {{ django_version }} · 综合学习项目</p>
+  <h1>边读文档、边跑代码、边看效果，系统学完 Django 核心知识。</h1>
+  <p>
+    {{ site_description }}。项目内置 21 章中文教程、13 个可交互实验室、一个完整博客、
+    一套 DRF 接口和 110+ 个自动化测试。所有示例都可以直接运行、修改、观察效果。
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-lg" href="{% url 'core:docs_detail' '00-roadmap' %}">从第 0 章开始 →</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'core:lab_index' %}">逛实验室</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'blog:post_list' %}">看博客示例</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="stat-row">
+    {% for stat in stats %}
+      <div class="stat">
+        <div class="stat-value">{{ stat.value }}</div>
+        <div class="stat-label">{{ stat.label }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>📚 学习路线</h2>
+    <a class="more" href="{% url 'core:docs_index' %}">全部 {{ chapters|length }} 章 →</a>
+  </div>
+  <p class="muted">建议按编号顺序学习；每章都标注了对应的源码文件与可运行的实验室页面。</p>
+  <div class="chapter-list">
+    {% for chapter in chapters %}
+      <div class="chapter-item">
+        <span class="chapter-no">{{ chapter.no }}</span>
+        <a class="chapter-title" href="{% url 'core:docs_detail' chapter.slug %}">{{ chapter.title }}</a>
+        {% if chapter.lab %}
+          <a class="badge" href="{% url chapter.lab %}">对应实验 ↗</a>
+        {% endif %}
+        <span class="chapter-desc">{{ chapter.summary }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>🧪 可交互实验室</h2>
+    <a class="more" href="{% url 'core:lab_index' %}">全部 {{ lab_total }} 个（首页展示前 6 个）→</a>
+  </div>
+  <div class="lab-grid">
+    {% for lab in labs %}
+      <a class="lab-card" href="{% url lab.url_name %}">
+        <div class="lab-icon">{{ lab.icon }}</div>
+        <h3>{{ lab.title }}</h3>
+        <p>{{ lab.desc }}</p>
+        <span class="lab-file">第 {{ lab.chapter }} 章 · {{ lab.file }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>📝 最新文章</h2>
+    <a class="more" href="{% url 'blog:post_list' %}">全部文章 →</a>
+  </div>
+  {% if latest_posts %}
+    <div class="post-list">
+      {% for post in latest_posts %}
+        <article class="post-card">
+          <div class="post-card-body">
+            <div class="post-meta">
+              {% if post.category %}<span class="tag">{{ post.category.name }}</span>{% endif %}
+              <span>{{ post.author.display_name }}</span>
+              <span class="dot">·</span>
+              <span>{{ post.created_at|date:"Y-m-d" }}</span>
+              <span class="dot">·</span>
+              <span>{{ post.views }} 次阅读</span>
+            </div>
+            <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+            <p class="post-excerpt">{{ post.excerpt|default:post.content|truncatechars:90 }}</p>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🌱</div>
+      <p>还没有文章。运行 <code>python manage.py seed_demo</code> 生成演示数据。</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="grid grid-2">
+    <div class="card">
+      <h2>🚀 快速开始</h2>
+      <p class="muted">项目使用 conda 环境 <code>python-learn</code>，数据库默认 SQLite，开箱即用。</p>
+      <pre><code>{% for label, cmd in quickstart %}# {{ label }}
+{{ cmd }}
+{% endfor %}</code></pre>
+      <p class="small muted">生成数据后可用 <code>admin / admin123456</code> 登录后台，用 <code>student / learn123456</code> 体验普通用户。</p>
+    </div>
+    <div class="card">
+      <h2>🎯 怎么学最有效</h2>
+      <ol>
+        <li><strong>先读文档</strong>：每章都有“目标 → 知识点 → 源码位置 → 练习”。</li>
+        <li><strong>再跑实验</strong>：实验室页面会实时展示请求、SQL、缓存等内部状态。</li>
+        <li><strong>动手改代码</strong>：改完刷新页面观察变化，改坏了看报错——这是最快的进步方式。</li>
+        <li><strong>跑测试</strong>：<code>python manage.py test</code> 验证你的改动没有破坏约定。</li>
+      </ol>
+      <p class="note tip"><strong class="note-title">提示</strong>在 <code>.env</code> 中设置 <code>DJANGO_LOG_SQL=1</code>，控制台会打印每一条 SQL，配合 ORM 章节食用更佳。</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

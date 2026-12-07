@@ -1,0 +1,81 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}中间件 · {{ site_name }}{% endblock %}
+{% block lab_title %}中间件{% endblock %}
+{% block lab_intro %}请求穿过一层层中间件再到达视图，响应再逐层返回——本页把这条链路和副作用记录下来。{% endblock %}
+{% block lab_chapter %}10{% endblock %}
+{% block lab_file %}core/middleware.py · config/settings/base.py → MIDDLEWARE{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>本次请求的中间件日志</h2>
+    <p class="muted small">由 <code>RequestTimingMiddleware</code> 与 <code>LabVisitMiddleware</code> 在请求/响应阶段写入：</p>
+    <ol class="lifecycle">
+      {% for line in mw_log %}<li>{{ line }}</li>{% empty %}<li class="muted">没有日志</li>{% endfor %}
+    </ol>
+    <p class="small muted">响应头里还注入了 <code>X-Response-Time-Ms</code> 与 <code>X-Demo-Middleware</code>，可在开发者工具 → 网络 → 响应头查看。</p>
+  </div>
+
+  <div class="card">
+    <h2>MIDDLEWARE 配置顺序</h2>
+    <p class="muted small">请求按<strong>从上到下</strong>进入，响应按<strong>从下到上</strong>返回：</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>中间件</th></tr></thead>
+        <tbody>
+          {% for mw in middleware_list %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td class="small mono">{{ mw }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">3</span>最近的 /lab/ 访问记录（共 {{ visit_count }} 条）</h2>
+  <p class="muted small">这些记录由 <code>LabVisitMiddleware</code> 在响应返回后写入数据库。刷新几次页面，再回来看新增的行。</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>方法</th><th>路径</th><th>状态码</th><th>耗时</th><th>时间</th></tr></thead>
+      <tbody>
+        {% for visit in visits %}
+          <tr>
+            <td><span class="badge">{{ visit.method }}</span></td>
+            <td class="mono small">{{ visit.path }}</td>
+            <td>{{ visit.status_code }}</td>
+            <td>{{ visit.duration_ms|floatformat:2 }} ms</td>
+            <td class="small">{{ visit.created_at|date:"H:i:s" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">还没有访问记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">中间件的两种写法</p>
+  <pre><code class="language-python"># 新式：可调用对象（本项目使用）
+class RequestTimingMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        start = time.perf_counter()          # 请求阶段
+        response = self.get_response(request)
+        response["X-Response-Time-Ms"] = ... # 响应阶段
+        return response
+
+# 旧式：MiddlewareMixin + process_request / process_response</code></pre>
+  <p class="small muted">
+    <strong>加中间件前先想清楚</strong>：它对每个请求都生效，写得慢会拖慢全站；
+    抛异常会影响所有页面。能放在视图、信号或装饰器里的逻辑，不要放进中间件。
+  </p>
+</div>
+{% endblock %}

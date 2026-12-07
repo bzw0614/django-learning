@@ -1,0 +1,18 @@
+# Django 学习实验室依赖
+# 环境：conda activate python-learn（Python 3.13）
+Django==5.1.15
+djangorestframework==3.18.3
+Pillow==12.3.0
+
+# ---- 可选依赖 ----
+# MySQL：默认使用 SQLite 无需安装；只有 DB_ENGINE=mysql 时才需要
+# Windows 上安装 mysqlclient 若失败，可改用同作者的纯 Python 驱动：
+#   pip install PyMySQL，并在 config/__init__.py 中加入 pymysql.install_as_MySQLdb()
+# mysqlclient==2.3.2
+
+# PostgreSQL 驱动
+# psycopg[binary]==3.1.19
+
+# 生产部署（见 docs/17）
+# gunicorn==23.0.0
+# whitenoise==6.7.0

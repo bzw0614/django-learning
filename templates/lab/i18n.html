@@ -1,0 +1,71 @@
+{% extends "lab/base_lab.html" %}
+{% load i18n %}
+
+{% block title %}国际化 · {{ site_name }}{% endblock %}
+{% block lab_title %}国际化（i18n）{% endblock %}
+{% block lab_intro %}语言切换、内置翻译、日期本地化——Django 的国际化开箱即用。{% endblock %}
+{% block lab_chapter %}14{% endblock %}
+{% block lab_file %}config/settings/base.py → LANGUAGE_CODE / LANGUAGES / USE_I18N{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>切换语言</h2>
+    <p class="muted small">表单 POST 到 Django 内置的 <code>set_language</code> 视图，它会把选择写进 Cookie/session 并重定向回当前页。</p>
+    <form action="{% url 'set_language' %}" method="post">
+      {% csrf_token %}
+      <input name="next" type="hidden" value="{{ request.get_full_path }}">
+      <div class="form-field">
+        <label for="id_language">界面语言</label>
+        <select name="language" id="id_language" data-auto-submit>
+          {% get_current_language as CURRENT_LANGUAGE %}
+          {% for code, name in available_languages %}
+            <option value="{{ code }}" {% if code == CURRENT_LANGUAGE %}selected{% endif %}>{{ name }}（{{ code }}）</option>
+          {% endfor %}
+        </select>
+        <p class="help">选择后立即提交（由 static/js/main.js 的 data-auto-submit 实现）。</p>
+      </div>
+    </form>
+    <p>当前激活语言：<code>{{ current_language }}</code></p>
+    <p class="small muted">欢迎语：{% translate "Welcome" %} · 密码：{% translate "Password" %} · 搜索：{% translate "Search" %}</p>
+  </div>
+
+  <div class="card">
+    <h2>内置翻译对照</h2>
+    <p class="muted small">下面这些字符串来自 Django 自带的翻译文件（无需自己写 .po）。切换语言后回来对比：</p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>英文原文</th><th>当前语言下的翻译</th></tr></thead>
+        <tbody>
+          {% for source, translated in samples %}
+            <tr><td><code>{{ source }}</code></td><td>{{ translated }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2>日期与时间本地化</h2>
+  <dl class="kv">
+    <dt>timezone.localtime()</dt><dd><code>{{ local_now }}</code></dd>
+    <dt>{% templatetag openvariable %} local_now|date {% templatetag closevariable %}（按当前语言格式）</dt><dd>{{ local_now|date }}</dd>
+    <dt>{% templatetag openvariable %} local_now|date:"l, j F Y" {% templatetag closevariable %}</dt><dd>{{ local_now|date:"l, j F Y" }}</dd>
+    <dt>当前时区</dt><dd><code>{{ timezone }}</code>（USE_TZ={{ use_tz }}）</dd>
+  </dl>
+  <p class="note tip mt-2"><strong class="note-title">项目约定</strong>
+    <code>USE_TZ=True</code> 时数据库里存的是 UTC 时间，展示时用 <code>timezone.localtime()</code> 或模板 <code>date</code> 过滤器转换为 <code>TIME_ZONE</code> 本地时间。</p>
+</div>
+
+<div class="note">
+  <p class="note-title">自定义文案的翻译流程</p>
+  <ol>
+    <li>代码/模板里用 <code>gettext()</code> / <code>{% templatetag openblock %} translate {% templatetag closeblock %}</code> 包裹文案；</li>
+    <li>执行 <code>django-admin makemessages -l en</code> 生成 <code>locale/en/LC_MESSAGES/django.po</code>；</li>
+    <li>手工填写译文后执行 <code>django-admin compilemessages</code>（Windows 需要安装 gettext）；</li>
+    <li>把 <code>LOCALE_PATHS</code> 指向项目的 <code>locale/</code> 目录。</li>
+  </ol>
+  <p class="small muted">本项目为了保持零依赖，只演示内置翻译与日期本地化；动手练习见 docs/14。</p>
+</div>
+{% endblock %}

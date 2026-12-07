@@ -1,0 +1,55 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}消息框架 · {{ site_name }}{% endblock %}
+{% block lab_title %}消息框架（messages）{% endblock %}
+{% block lab_intro %}一次性的用户提示：添加消息 → 重定向 → 下一次渲染时显示一次 → 自动消失。{% endblock %}
+{% block lab_chapter %}14{% endblock %}
+{% block lab_file %}config/settings/base.py → MIDDLEWARE · templates/base.html{% endblock %}
+
+{% block lab_content %}
+<div class="card">
+  <h2>发送一条消息</h2>
+  <p class="muted small">消息会跟着重定向走，并显示在页面顶部。刷新页面后消息不会重复出现（一次性）。</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-field">
+      <label for="id_text">消息内容</label>
+      <input type="text" id="id_text" name="text" placeholder="也可以留空，使用默认文案">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" name="level" value="info">info</button>
+      <button class="btn" type="submit" name="level" value="success">success</button>
+      <button class="btn" type="submit" name="level" value="warning">warning</button>
+      <button class="btn btn-danger" type="submit" name="level" value="error">error</button>
+      <button class="btn" type="submit" name="level" value="debug">debug</button>
+    </div>
+  </form>
+</div>
+
+<div class="note tip">
+  <p class="note-title">消息级别</p>
+  <ul>
+    {% for level in levels %}<li><code>{{ level }}</code></li>{% endfor %}
+  </ul>
+  <p class="small muted">默认只显示 ≥ INFO 的消息；DEBUG 级别需要把 <code>MESSAGE_LEVEL</code> 设为 <code>DEBUG</code> 才会出现。</p>
+</div>
+
+<div class="note">
+  <p class="note-title">代码与模板</p>
+  <pre><code class="language-python">from django.contrib import messages
+
+messages.info(request, "提示")
+messages.success(request, "保存成功")
+messages.warning(request, "注意")
+messages.error(request, "出错了")
+messages.add_message(request, messages.DEBUG, "调试信息")
+
+return redirect("core:lab_messages")  # PRG：消息跟着重定向走</code></pre>
+  <pre><code class="language-django">{% verbatim %}{% if messages %}
+  {% for message in messages %}
+    <div class="message message-{{ message.tags }}">{{ message }}</div>
+  {% endfor %}
+{% endif %}{% endverbatim %}</code></pre>
+  <p class="small muted">本项目已经在 <code>templates/base.html</code> 里统一渲染消息，所以每个页面都能看到提示。</p>
+</div>
+{% endblock %}

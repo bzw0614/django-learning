@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}实验室 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>🧪 实验室</h1>
+    <p class="sub">13 个可交互示例：每个页面都把「代码、数据、内部状态」摆在一起，改一改、刷一刷就能看到差别。</p>
+  </div>
+  <span class="badge">{{ experiment_count }} 个实验</span>
+</div>
+
+<div class="note tip">
+  <p class="note-title">怎么用</p>
+  每个实验页面顶部都标注了对应章节与源码文件。建议先读那一章，再打开实验页面对照观察。
+  页面底部的响应头、SQL、缓存状态等细节，也可以在浏览器开发者工具里进一步查看。
+</div>
+
+<div class="lab-grid">
+  {% for lab in labs %}
+    <a class="lab-card" href="{% url lab.url_name %}">
+      <div class="lab-icon">{{ lab.icon }}</div>
+      <h3>{{ lab.title }}</h3>
+      <p>{{ lab.desc }}</p>
+      <span class="lab-file">第 {{ lab.chapter }} 章 · {{ lab.file }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

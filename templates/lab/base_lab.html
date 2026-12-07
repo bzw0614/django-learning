@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}实验室 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'core:home' %}">学习中心</a><span class="sep">/</span>
+  <a href="{% url 'core:lab_index' %}">实验室</a><span class="sep">/</span>
+  <span>实验详情</span>
+</div>
+
+<div class="page-head">
+  <div>
+    <h1>{% block lab_title %}实验{% endblock %}</h1>
+    <p class="sub">{% block lab_intro %}{% endblock %}</p>
+  </div>
+  <div class="flex gap-1 wrap items-center">
+    <span class="badge">第 {% block lab_chapter %}?{% endblock %} 章</span>
+    <code>{% block lab_file %}{% endblock %}</code>
+  </div>
+</div>
+
+{% block lab_content %}{% endblock %}
+
+<div class="note">
+  <p class="note-title">下一步</p>
+  可以去 <a href="{% url 'core:lab_index' %}">实验室首页</a> 继续探索其它示例，
+  或者打开对应的 <a href="{% url 'core:docs_index' %}">文档章节</a> 深入原理。
+</div>
+{% endblock %}

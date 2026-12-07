@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}403 没有权限 · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <p class="error-code">403</p>
+  <h1>没有访问权限</h1>
+  <p class="muted">这个页面需要更高的权限。试试用有权限的账号登录，或者回到首页继续学习。</p>
+  <p>
+    {% if not user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">去登录</a>
+    {% endif %}
+    <a class="btn" href="{% url 'core:home' %}">返回学习中心</a>
+  </p>
+</section>
+{% endblock %}

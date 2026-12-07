@@ -1,0 +1,39 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}整页缓存 · {{ site_name }}{% endblock %}
+{% block lab_title %}整页缓存演示{% endblock %}
+{% block lab_intro %}这个页面被 @cache_page(15) 装饰：15 秒内无论刷新多少次，视图函数只执行一次。{% endblock %}
+{% block lab_chapter %}12{% endblock %}
+{% block lab_file %}core/views.py → lab_cache_page{% endblock %}
+
+{% block lab_content %}
+<div class="stat-row">
+  <div class="stat">
+    <div class="stat-value">{{ rendered_at }}</div>
+    <div class="stat-label">本次渲染时间</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ cache_seconds }}s</div>
+    <div class="stat-label">整页缓存时长</div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <h2>怎么观察缓存是否命中？</h2>
+  <ol>
+    <li>在 15 秒内反复刷新本页：<strong>渲染时间不变</strong>，说明直接返回了缓存；</li>
+    <li>等待 15 秒后再刷新：渲染时间更新，说明缓存过期、视图重新执行；</li>
+    <li>回到终端查看日志：只有缓存未命中时才会出现 <code>lab_cache_page 真正执行了视图函数</code>。</li>
+  </ol>
+  <pre><code class="language-python">@cache_page(15)
+def lab_cache_page(request):
+    logger.info("lab_cache_page 真正执行了视图函数（说明缓存未命中）")
+    return render(request, "lab/cache_page.html", {
+        "rendered_at": timezone.localtime().strftime("%H:%M:%S.%f")[:-3],
+    })</code></pre>
+</div>
+
+<p class="mt-3">
+  <a class="btn" href="{% url 'core:lab_cache' %}">← 返回缓存实验</a>
+</p>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}注册 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>加入学习实验室</h1>
+    <p class="muted">注册后自动登录。密码会经过 PBKDF2 哈希存储，服务器不保存明文。</p>
+
+    <form method="post" action="{% url 'accounts:register' %}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="message message-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      {% for field in form %}
+        {% if field.name == "agreement" %}
+          <div class="form-field checkbox-field {% if field.errors %}has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% else %}
+          {% include "partials/form_field.html" with field=field %}
+        {% endif %}
+      {% endfor %}
+
+      <button class="btn btn-primary btn-block btn-lg" type="submit">创建账号</button>
+    </form>
+
+    <p class="auth-links">已有账号？<a href="{% url 'accounts:login' %}">直接登录</a></p>
+
+    <div class="note">
+      <p class="note-title">密码要求</p>
+      <ul class="small">
+        <li>不能和用户名、邮箱太相似；</li>
+        <li>至少 8 位，不能是纯数字；</li>
+        <li>不能是常见弱密码（如 password、12345678）。</li>
+      </ul>
+      <p class="small muted">规则来自 <code>AUTH_PASSWORD_VALIDATORS</code>，由 UserCreationForm 自动执行。</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

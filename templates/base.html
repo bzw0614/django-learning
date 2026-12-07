@@ -1,0 +1,73 @@
+{% load static core_tags %}<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site_name }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ site_description }}{% endblock %}">
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{% url 'core:home' %}">
+        <img src="{% static 'img/logo.svg' %}" alt="" width="30" height="30">
+        <span>Django 学习实验室</span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="切换导航" aria-expanded="false" data-nav-toggle>☰</button>
+      <nav class="nav-links" data-nav aria-label="主导航">
+        <a class="nav-link {% nav_active 'home' %}" href="{% url 'core:home' %}">学习中心</a>
+        <a class="nav-link {% nav_active 'blog' %}" href="{% url 'blog:post_list' %}">博客</a>
+        <a class="nav-link {% nav_active 'lab' %}" href="{% url 'core:lab_index' %}">实验室</a>
+        <a class="nav-link {% nav_active 'api' %}" href="{% url 'api:api-root' %}">API</a>
+        <a class="nav-link" href="/admin/">后台</a>
+      </nav>
+      <div class="nav-user">
+        {% if user.is_authenticated %}
+          <a class="nav-link {% nav_active 'accounts' %}" href="{% url 'accounts:profile' %}">
+            {% if user.avatar %}<img class="avatar avatar-sm" src="{{ user.avatar.url }}" alt="">{% endif %}
+            {{ user.display_name }}
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="nav-link nav-button">退出</button>
+          </form>
+        {% else %}
+          <a class="nav-link" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">登录</a>
+          <a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}">注册</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="container messages" role="status" aria-live="polite">
+      {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main id="main" class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">{{ site_name }} <span class="dot">·</span> v{{ site_version }}</p>
+      <p class="footer-meta">
+        Django {{ django_version }} <span class="dot">·</span> Python {{ python_version }}
+        <span class="dot">·</span> {{ current_year }}
+        <span class="dot">·</span> 学习路线见 <code>docs/</code> 目录
+      </p>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,40 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}ORM 查询实验室 · {{ site_name }}{% endblock %}
+{% block lab_title %}ORM 查询实验室{% endblock %}
+{% block lab_intro %}左边是 Python 代码，中间是编译出的 SQL，下面是真实查询结果——看清 ORM 到底做了什么。{% endblock %}
+{% block lab_chapter %}05{% endblock %}
+{% block lab_file %}blog/models.py · core/views.py → lab_orm{% endblock %}
+
+{% block lab_content %}
+<p class="muted">当前数据库中有 <strong>{{ post_count }}</strong> 篇已发布文章。下面 11 组查询实时执行；数据由 <code>seed_demo</code> 命令生成。</p>
+
+{% for demo in demos %}
+  <div class="demo-panel">
+    <h2><span class="step">{{ forloop.counter }}</span>{{ demo.title }}</h2>
+    {% if demo.note %}<p class="muted small">{{ demo.note }}</p>{% endif %}
+    <div class="grid grid-2">
+      <div>
+        <p class="small muted">Python / ORM 代码</p>
+        <pre><code class="language-python">{{ demo.code }}</code></pre>
+      </div>
+      <div>
+        <p class="small muted">编译出的 SQL</p>
+        <pre><code class="language-sql">{{ demo.sql }}</code></pre>
+      </div>
+    </div>
+    <p>
+      <span class="badge">结果条数：{{ demo.count }}</span>
+      {% if forloop.counter == 10 %}<span class="badge badge-warn">示例代码，未执行修改</span>{% endif %}
+    </p>
+    <p class="small muted">查询结果：</p>
+    <pre><code>{{ demo.result }}</code></pre>
+  </div>
+{% endfor %}
+
+<div class="note tip">
+  <p class="note-title">把 SQL 打在控制台</p>
+  在 <code>.env</code> 里设置 <code>DJANGO_LOG_SQL=1</code> 后重启服务，终端会打印每一条真实执行的 SQL。
+  想看到更精确的执行计划，可以在 SQLite 命令行里执行 <code>EXPLAIN QUERY PLAN &lt;SQL&gt;</code>。
+</div>
+{% endblock %}

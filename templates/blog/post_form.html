@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'core:home' %}">学习中心</a><span class="sep">/</span>
+  <a href="{% url 'blog:post_list' %}">博客</a><span class="sep">/</span>
+  <span>{{ page_title }}</span>
+</div>
+
+<div class="page-head">
+  <div>
+    <h1>{{ page_title }}</h1>
+    <p class="sub">
+      {% if object %}
+        创建于 {{ object.created_at|date:"Y-m-d H:i" }} · 最后更新 {{ object.updated_at|date:"Y-m-d H:i" }}
+      {% else %}
+        保存为草稿后只有你自己可见；选择「已发布」才会出现在博客列表。
+      {% endif %}
+    </p>
+  </div>
+  <span class="badge">第 06 / 07 章</span>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="form-card">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+
+  {% include "partials/form_field.html" with field=form.title cols="full" %}
+  <div class="form-grid">
+    {% include "partials/form_field.html" with field=form.category %}
+    {% include "partials/form_field.html" with field=form.status %}
+  </div>
+  {% include "partials/form_field.html" with field=form.tags %}
+  {% include "partials/form_field.html" with field=form.cover %}
+  {% include "partials/form_field.html" with field=form.excerpt %}
+  {% include "partials/form_field.html" with field=form.content %}
+
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit">{{ submit_label }}</button>
+    {% if object %}
+      <a class="btn" href="{{ object.get_absolute_url }}">预览</a>
+    {% endif %}
+    <a class="btn" href="{% url 'blog:my_posts' %}">我的文章</a>
+  </div>
+</form>
+
+<div class="note">
+  <p class="note-title">本表单背后的 ModelForm</p>
+  <pre><code class="language-python">class PostForm(forms.ModelForm):
+    class Meta:
+        model = Post
+        fields = ("title", "category", "tags", "cover", "excerpt", "content", "status")
+        widgets = {"tags": forms.CheckboxSelectMultiple}
+
+    def clean_content(self):
+        if len(self.cleaned_data["content"].strip()) &lt; 20:
+            raise forms.ValidationError("正文至少 20 个字")</code></pre>
+</div>
+{% endblock %}

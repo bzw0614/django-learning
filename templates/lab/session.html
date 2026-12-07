@@ -1,0 +1,84 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}Session 与 Cookie · {{ site_name }}{% endblock %}
+{% block lab_title %}Session 与 Cookie{% endblock %}
+{% block lab_intro %}服务端 Session 存数据，浏览器 Cookie 存 sessionid；亲手写、读、删一次就懂了。{% endblock %}
+{% block lab_chapter %}12{% endblock %}
+{% block lab_file %}config/settings/base.py → SESSION_* · core/views.py → lab_session{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>🎛️ 操作 Session</h2>
+    <p class="muted small">每个按钮都会发起 POST，然后在服务端修改 session，再重定向回本页（PRG）。</p>
+    <form method="post" class="mb-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="increment">
+      <button class="btn btn-primary btn-sm" type="submit">demo_visits +1</button>
+    </form>
+    <form method="post" class="flex gap-1 wrap items-center mb-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set">
+      <input class="form-control" type="text" name="value" placeholder="要存入 session 的值" style="max-width:240px">
+      <button class="btn btn-sm" type="submit">写入 demo_value</button>
+    </form>
+    <form method="post" class="mb-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete">
+      <button class="btn btn-sm" type="submit">删除 demo_value</button>
+    </form>
+    <form method="post" class="mb-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="clear">
+      <button class="btn btn-danger btn-sm" type="submit">清空整个 session（flush）</button>
+    </form>
+    <hr>
+    <h3>🍪 Cookie 操作</h3>
+    <form method="post" class="mb-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cookie_set">
+      <button class="btn btn-sm" type="submit">写入 Cookie lab_demo_cookie</button>
+    </form>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cookie_delete">
+      <button class="btn btn-sm" type="submit">删除 Cookie lab_demo_cookie</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>服务端 Session 内容</h2>
+      <dl class="kv">
+        <dt>session_key</dt><dd>{% if session_key %}<code>{{ session_key }}</code>{% else %}（尚无，首次写入后才会生成）{% endif %}</dd>
+        {% for key, value in session_items.items %}
+          <dt>{{ key }}</dt><dd><code>{{ value }}</code></dd>
+        {% empty %}
+          <dt>（空）</dt><dd class="muted">session 里还没有数据</dd>
+        {% endfor %}
+      </dl>
+      <p class="small muted">存储引擎：<code>{{ session_engine }}</code> · 有效期：{{ session_age }} 秒</p>
+    </div>
+
+    <div class="card">
+      <h2>浏览器 Cookie</h2>
+      <dl class="kv">
+        <dt>lab_demo_cookie</dt><dd><code>{{ cookie_value }}</code></dd>
+        {% for name, value in all_cookies.items %}
+          <dt>{{ name }}</dt><dd class="small mono">{{ value|truncatechars:50 }}</dd>
+        {% endfor %}
+      </dl>
+      <p class="small muted">sessionid 是 HttpOnly 的，JavaScript 读不到；CSRF token 的 cookie 则可以被 JS 读取（用于 AJAX）。</p>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">Session vs Cookie</p>
+  <ul>
+    <li><strong>Cookie</strong> 存在浏览器端，容量小、会被发送到服务器，适合放不敏感的标记（如语言偏好、sessionid）。</li>
+    <li><strong>Session</strong> 默认存在数据库里，浏览器只持有 sessionid；适合放登录状态、购物车等敏感/较大的数据。</li>
+    <li>修改 session 后 Django 会自动保存；<code>del request.session["key"]</code> 或 <code>.pop()</code> 可删除单个键，<code>flush()</code> 清空并更换 session_key。</li>
+  </ul>
+</div>
+{% endblock %}

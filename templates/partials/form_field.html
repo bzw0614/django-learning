@@ -1,0 +1,13 @@
+{% comment %}
+表单字段通用片段。
+
+用法：
+    {% include "partials/form_field.html" with field=form.title %}
+    {% include "partials/form_field.html" with field=form.content cols="full" %}
+{% endcomment %}
+<div class="form-field {% if field.errors %}has-error{% endif %} {{ cols }}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required">*</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>

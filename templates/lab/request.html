@@ -1,0 +1,110 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}请求与响应 · {{ site_name }}{% endblock %}
+{% block lab_title %}请求与响应对象{% endblock %}
+{% block lab_intro %}演示 HttpRequest 的 method / GET / POST / headers / cookies，以及 JsonResponse 和 CSRF。{% endblock %}
+{% block lab_chapter %}02{% endblock %}
+{% block lab_file %}core/views.py → lab_request{% endblock %}
+
+{% block lab_content %}
+<div class="demo-panel">
+  <h2><span class="step">1</span>请求概览</h2>
+  <dl class="kv">
+    <dt>request.method</dt><dd><code>{{ method }}</code></dd>
+    <dt>request.path</dt><dd><code>{{ path }}</code></dd>
+    <dt>request.get_full_path()</dt><dd><code>{{ full_path }}</code></dd>
+    <dt>X-Requested-With</dt><dd>{% if is_ajax %}AJAX 请求{% else %}普通浏览器请求（非 AJAX）{% endif %}</dd>
+  </dl>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">2</span>GET 查询参数</h2>
+  <p class="muted">点击带查询参数的链接，观察 request.GET 的变化：</p>
+  <p>
+    <a class="btn btn-sm" href="?from=lab&tag=demo&lang=zh">?from=lab&amp;tag=demo&amp;lang=zh</a>
+    <a class="btn btn-sm" href="?">清空参数</a>
+  </p>
+  {% if get_items %}
+    <dl class="kv">
+      {% for key, values in get_items %}
+        <dt>request.GET["{{ key }}"]</dt>
+        <dd>{% for value in values %}<code>{{ value }}</code> {% endfor %}</dd>
+      {% endfor %}
+    </dl>
+  {% else %}
+    <p class="muted">当前没有 GET 参数（request.GET 是空的 QueryDict）。</p>
+  {% endif %}
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">3</span>POST 表单与校验</h2>
+  <p class="muted">提交后本页会用 <code>request.POST</code> 读取数据并做简单校验。表单带有 <code>{% templatetag openblock %} csrf_token {% templatetag closeblock %}</code>，否则会被 CSRF 中间件拦截（403）。</p>
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="id_name">昵称</label>
+        <input type="text" name="name" id="id_name" placeholder="例如：小明"
+               value="{{ submitted.name|default:'' }}">
+      </div>
+      <div class="form-field">
+        <label for="id_age">年龄</label>
+        <input type="text" name="age" id="id_age" placeholder="例如：18"
+               value="{{ submitted.age|default_if_none:'' }}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">POST 提交</button>
+      <a class="btn" href="{% url 'core:lab_request' %}">刷新（GET）</a>
+    </div>
+  </form>
+
+  {% if submitted %}
+    <div class="note {% if submitted.errors %}warn{% else %}tip{% endif %}">
+      <p class="note-title">服务端收到的数据</p>
+      name = <code>{{ submitted.name|default:"（空）" }}</code>，
+      age = <code>{{ submitted.age|default:"（空/非法）" }}</code>
+      {% if submitted.errors %}
+        <ul>{% for error in submitted.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% else %}
+        校验通过 ✅
+      {% endif %}
+    </div>
+    <dl class="kv">
+      {% for key, values in post_items %}
+        <dt>request.POST["{{ key }}"]</dt>
+        <dd>{% for value in values %}<code>{{ value }}</code> {% endfor %}</dd>
+      {% endfor %}
+    </dl>
+  {% endif %}
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">4</span>请求头与 Cookie</h2>
+  <dl class="kv">
+    {% for key, value in meta_rows.items %}
+      <dt>{{ key }}</dt><dd class="small">{{ value }}</dd>
+    {% endfor %}
+  </dl>
+  <p class="small muted mt-2">当前 Cookie：{% for name, value in cookies.items %}<code>{{ name }}={{ value|truncatechars:24 }}</code> {% empty %}（无）{% endfor %}</p>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">5</span>JSON 响应（JsonResponse）</h2>
+  <p>接口地址 <code>/health/</code> 返回一份 JSON；下面的代码就是它的实现：</p>
+  <pre><code>from django.http import JsonResponse
+
+def health(request):
+    return JsonResponse({
+        "status": "ok",
+        "django": django.get_version(),
+        "debug": settings.DEBUG,
+        "time": timezone.now().isoformat(),
+    })</code></pre>
+  <p>
+    <a class="btn btn-sm" href="{% url 'core:health' %}" target="_blank" rel="noopener">打开 /health/ ↗</a>
+    <a class="btn btn-sm" href="{% url 'core:health' %}" target="_blank" rel="noopener">真实响应示例</a>
+  </p>
+  <pre><code>{{ sample_json }}</code></pre>
+</div>
+{% endblock %}

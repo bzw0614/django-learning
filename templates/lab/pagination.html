@@ -1,0 +1,67 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}分页 · {{ site_name }}{% endblock %}
+{% block lab_title %}分页{% endblock %}
+{% block lab_intro %}Paginator + 通用分页组件：翻页时搜索、筛选条件不会丢。{% endblock %}
+{% block lab_chapter %}13{% endblock %}
+{% block lab_file %}templates/partials/pagination.html · core/views.py → lab_pagination{% endblock %}
+
+{% block lab_content %}
+<div class="stat-row">
+  <div class="stat">
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-label">总条数（paginator.count）</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ per_page }}</div>
+    <div class="stat-label">每页条数</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ page_obj.number }}</div>
+    <div class="stat-label">当前页（page_obj.number）</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ page_obj.paginator.num_pages }}</div>
+    <div class="stat-label">总页数</div>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">1</span>当前页数据</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>标题</th><th>作者</th><th>发布时间</th></tr></thead>
+      <tbody>
+        {% for post in page_obj %}
+          <tr>
+            <td>{{ post.pk }}</td>
+            <td><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></td>
+            <td>{{ post.author.username }}</td>
+            <td class="small">{{ post.created_at|date:"Y-m-d" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="muted">没有数据，先运行 seed_demo。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+
+<div class="note">
+  <p class="note-title">视图里的分页代码</p>
+  <pre><code class="language-python">from django.core.paginator import Paginator
+
+queryset = Post.objects.published().select_related("author")
+paginator = Paginator(queryset, 5)          # 每页 5 条
+page_obj = paginator.get_page(request.GET.get("page"))
+# get_page 会处理：页码为空、非法、超出范围（自动落到第 1 / 最后一页）</code></pre>
+  <p>模板里可以直接遍历 <code>page_obj</code>，并使用 <code>page_obj.has_previous</code> / <code>next_page_number</code> / <code>paginator.count</code>。</p>
+</div>
+
+<div class="note tip">
+  <p class="note-title">分页时保留查询参数</p>
+  自定义标签 <code>{% templatetag openblock %} query_string page=2 {% templatetag closeblock %}</code> 会在原查询参数基础上只替换 <code>page</code>。
+  否则搜索 <code>?search=django</code> 后一翻页，搜索条件就丢了——这是新手非常容易踩的坑。
+</div>
+{% endblock %}

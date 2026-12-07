@@ -1,23 +1,56 @@
-"""
-URL configuration for config project.
+"""项目总路由。
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+URL 设计原则（详见 docs/02-URL与视图.md）：
+- 每个应用维护自己的 urls.py，通过 include() 挂载，保持解耦；
+- 使用 app_name 建立命名空间，模板里用 {% url 'blog:post_list' %} 反向解析；
+- 静态/媒体文件只在 DEBUG 下由 Django 托管，生产交给 Nginx/WhiteNoise。
 """
+
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
-from . import views
+from django.contrib.sitemaps.views import sitemap
+from django.urls import include, path
+
+from blog.sitemaps import PostSitemap
+from core.sitemaps import StaticViewSitemap
+
+# 站点地图中注册的内容
+sitemaps = {
+    "posts": PostSitemap,
+    "static": StaticViewSitemap,
+}
+
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('users/',views.get_users),
+    # 1. 管理后台（第 8 章会深度定制）
+    path("admin/", admin.site.urls),
+    # 2. 学习中心 + 实验室（core 应用）
+    path("", include("core.urls")),
+    # 3. 用户认证（accounts 应用）
+    path("accounts/", include("accounts.urls")),
+    # 4. 博客（blog 应用）
+    path("blog/", include("blog.urls")),
+    # 5. REST API（api 应用）
+    path("api/", include("api.urls")),
+    # 6. 国际化：切换语言的 POST 接口 /i18n/setlang/
+    path("i18n/", include("django.conf.urls.i18n")),
+    # 7. 站点地图
+    path(
+        "sitemap.xml",
+        sitemap,
+        {"sitemaps": sitemaps},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
 ]
+
+# 开发环境由 Django 托管上传文件；生产环境请交给 Nginx 或对象存储
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# ---------------------------------------------------------------------------
+# 自定义错误页面处理器（DEBUG=False 时生效，模板在 templates/ 根目录）
+# ---------------------------------------------------------------------------
+handler400 = "core.views.bad_request"
+handler403 = "core.views.permission_denied"
+handler404 = "core.views.page_not_found"
+handler500 = "core.views.server_error"

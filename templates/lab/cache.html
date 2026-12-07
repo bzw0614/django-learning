@@ -1,0 +1,74 @@
+{% extends "lab/base_lab.html" %}
+{% load cache %}
+
+{% block title %}缓存 · {{ site_name }}{% endblock %}
+{% block lab_title %}缓存{% endblock %}
+{% block lab_intro %}低层缓存 API、模板片段缓存、整页缓存——三层缓存一次看全。{% endblock %}
+{% block lab_chapter %}12{% endblock %}
+{% block lab_file %}config/settings/base.py → CACHES · core/views.py → lab_cache{% endblock %}
+
+{% block lab_content %}
+<div class="stat-row">
+  <div class="stat">
+    <div class="stat-value">{{ counter }}</div>
+    <div class="stat-label">页面访问计数（存在缓存里）</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ timeout }}s</div>
+    <div class="stat-label">默认缓存过期时间</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ rendered_at }}</div>
+    <div class="stat-label">本次页面渲染时间</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ cache_page_seconds }}s</div>
+    <div class="stat-label">整页缓存演示时长</div>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">1</span>低层缓存 API</h2>
+  <p>每次刷新本页，视图都会执行 <code>cache.get()</code> → +1 → <code>cache.set()</code>。因为默认 LocMemCache 存在进程内存里，重启服务后计数会归零。</p>
+  <pre><code class="language-python">counter = cache.get("lab:cache:counter", 0) + 1
+cache.set("lab:cache:counter", counter, timeout=300)
+# 也可以 cache.incr / cache.decr / cache.get_or_set / cache.delete</code></pre>
+  <dl class="kv">
+    <dt>后端</dt><dd><code>{{ backend }}</code></dd>
+    <dt>LOCATION</dt><dd><code>{{ location }}</code></dd>
+    <dt>当前计数</dt><dd>{{ counter }}（刷新 +1）</dd>
+  </dl>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">2</span>模板片段缓存 {% templatetag openblock %} cache {% templatetag closeblock %}</h2>
+  <p>下面这段内容被 <code>{% templatetag openblock %} cache 20 "lab-fragment" {% templatetag closeblock %}</code> 包裹，<strong>20 秒内</strong>反复刷新时间戳都不会变：</p>
+  {% cache 20 "lab-fragment" %}
+    <div class="note tip">
+      <p class="note-title">片段缓存内容（缓存 20 秒）</p>
+      渲染时间：<code>{% now "H:i:s" %}</code> · 缓存计数器快照：<code>{{ counter }}</code>
+    </div>
+  {% endcache %}
+  <p class="small muted">注意：片段缓存会把整个 block 的渲染结果存起来，所以里面的变量也是 20 秒前的值。</p>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">3</span>整页缓存 @cache_page</h2>
+  <p>下面的页面被 <code>@cache_page(15)</code> 装饰，视图函数 15 秒内只会真正执行一次。反复点击并在两个时间戳之间对比：</p>
+  <p><a class="btn btn-primary" href="{% url 'core:lab_cache_page' %}" target="_blank" rel="noopener">打开整页缓存演示 ↗</a></p>
+  <pre><code class="language-python">from django.views.decorators.cache import cache_page
+
+@cache_page(15)
+def lab_cache_page(request):
+    return render(request, "lab/cache_page.html", {
+        "rendered_at": timezone.now().strftime("%H:%M:%S.%f"),
+    })</code></pre>
+</div>
+
+<div class="note warn">
+  <p class="note-title">生产环境提醒</p>
+  多进程部署时 LocMemCache 每个进程各一份，缓存命中率低且行为不一致。
+  生产应使用 Redis / Memcached 作为共享缓存后端（见 <code>config/settings/prod.py</code>）。
+  另外：被整页缓存的页面要小心用户相关的数据（登录状态、计数等）。
+</div>
+{% endblock %}

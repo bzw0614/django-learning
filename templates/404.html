@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}404 页面不存在 · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <p class="error-code">404</p>
+  <h1>这个页面不存在</h1>
+  <p class="muted">可能是链接写错了，或者内容已经被删除。你可以从下面这些入口继续学习：</p>
+  <ul class="error-links">
+    <li><a href="{% url 'core:home' %}">学习中心</a></li>
+    <li><a href="{% url 'blog:post_list' %}">博客列表</a></li>
+    <li><a href="{% url 'core:lab_index' %}">实验室</a></li>
+  </ul>
+</section>
+{% endblock %}

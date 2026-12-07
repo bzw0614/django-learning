@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}登录 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>欢迎回来</h1>
+    <p class="muted">登录后可以发文章、评论、点赞和进入后台。</p>
+
+    {% if form.non_field_errors %}
+      <div class="message message-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'accounts:login' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next|default:'' }}">
+      <div class="form-field {% if form.username.errors %}has-error{% endif %}">
+        <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="form-field {% if form.password.errors %}has-error{% endif %}">
+        <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+        {{ form.password }}
+        {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">登录</button>
+    </form>
+
+    <p class="auth-links">
+      <a href="{% url 'accounts:password_reset' %}">忘记密码？</a>
+      <span class="dot">·</span>
+      还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a>
+    </p>
+
+    <div class="note tip">
+      <p class="note-title">演示账号（先运行 seed_demo）</p>
+      <p class="small">后台管理员：<code>admin / admin123456</code><br>
+      普通用户：<code>student / learn123456</code>、<code>teacher / learn123456</code></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "lab/base_lab.html" %}
+{% load core_tags humanize %}
+
+{% block title %}模板进阶 · {{ site_name }}{% endblock %}
+{% block lab_title %}模板进阶{% endblock %}
+{% block lab_intro %}继承、过滤器、标签、循环、自动转义、自定义标签——本页面自己就是这些语法的活例子。{% endblock %}
+{% block lab_chapter %}03{% endblock %}
+{% block lab_file %}core/templatetags/core_tags.py · templates/lab/template.html{% endblock %}
+
+{% block lab_content %}
+<div class="demo-panel">
+  <h2><span class="step">1</span>模板继承链</h2>
+  <p>当前页面继承关系：<code>lab/template.html</code> → <code>lab/base_lab.html</code> → <code>base.html</code>。
+    <code>block</code> 让子模板只覆盖需要变化的部分，导航栏、页脚、消息提示只写一次。</p>
+  <pre><code class="language-django">{% templatetag openblock %} extends "lab/base_lab.html" {% templatetag closeblock %}
+
+{% templatetag openblock %} block lab_content {% templatetag closeblock %}
+  ...这里是当前页面独有的内容...
+{% templatetag openblock %} endblock {% templatetag closeblock %}</code></pre>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">2</span>常用过滤器</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>模板写法</th><th>渲染结果</th></tr></thead>
+      <tbody>
+        <tr><td><code>{% templatetag openblock %} number|intcomma {% templatetag closeblock %}</code></td><td>{{ number|intcomma }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} price|floatformat:2 {% templatetag closeblock %}</code></td><td>{{ price|floatformat:2 }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} long_text|truncatechars:30 {% templatetag closeblock %}</code></td><td>{{ long_text|truncatechars:30 }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} now|date:"Y年m月d日 H:i" {% templatetag closeblock %}</code></td><td>{{ now|date:"Y年m月d日 H:i" }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} now|naturaltime {% templatetag closeblock %}</code></td><td>{{ now|naturaltime }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} empty_list|default:"列表为空" {% templatetag closeblock %}</code></td><td>{{ empty_list|default:"列表为空" }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} raw_html {% templatetag closeblock %}</code>（自动转义）</td><td>{{ raw_html }}</td></tr>
+        <tr><td><code>{% templatetag openblock %} raw_html|safe {% templatetag closeblock %}</code>（标记安全，慎用）</td><td>{{ raw_html|safe }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">3</span>循环、条件与 empty</h2>
+  <p class="muted">forloop 提供 counter / revcounter / first / last 等变量：</p>
+  <ul>
+    {% for fruit in fruits %}
+      <li>{{ forloop.counter }}. {{ fruit }}{% if forloop.last %}（最后一个）{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">空列表使用 <code>{% templatetag openblock %} empty {% templatetag closeblock %}</code> 分支：</p>
+  <ul>
+    {% for item in empty_list %}<li>{{ item }}</li>{% empty %}<li class="muted">列表为空，这是 empty 分支。</li>{% endfor %}
+  </ul>
+  <p class="muted">当前登录状态：{% if user.is_authenticated %}{{ user.display_name }}{% else %}未登录{% endif %}</p>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">4</span>自定义标签（{% templatetag openblock %} load core_tags {% templatetag closeblock %}）</h2>
+  <dl class="kv">
+    <dt>{% templatetag openblock %} query_string page=2 {% templatetag closeblock %}</dt>
+    <dd><code>?{% query_string page=2 %}</code>（保留其它查询参数，只改 page）</dd>
+    <dt>{% templatetag openblock %} nav_active 'lab' {% templatetag closeblock %}</dt>
+    <dd>返回 <code>"{% nav_active 'lab' %}"</code>，导航栏据此高亮</dd>
+    <dt>{% templatetag openblock %} post.content|reading_time {% templatetag closeblock %}</dt>
+    <dd>{{ post.content|reading_time }} 分钟（按 400 字/分钟估算）</dd>
+    <dt>上下文处理器</dt>
+    <dd>site_name={{ site_name }} / django_version={{ django_version }} / python_version={{ python_version }}</dd>
+  </dl>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">5</span>verbatim：在页面上展示模板源码</h2>
+  <p>下面的代码块用 <code>{% templatetag openblock %} verbatim {% templatetag closeblock %}</code> 包住，所以模板标签不会被渲染：</p>
+  <pre><code class="language-django">{% verbatim %}{% extends "base.html" %}
+{% load humanize %}
+
+{% for fruit in fruits %}
+  <li>{{ forloop.counter }}. {{ fruit|capfirst }}</li>
+{% empty %}
+  <li>没有数据</li>
+{% endfor %}
+
+{{ long_text|truncatechars:30 }}
+{% endverbatim %}</code></pre>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">6</span>当前文章对象的真实数据</h2>
+  {% if post %}
+    <dl class="kv">
+      <dt>标题</dt><dd>{{ post.title }}</dd>
+      <dt>分类</dt><dd>{{ post.category.name|default:"未分类" }}</dd>
+      <dt>作者</dt><dd>{{ post.author.display_name }}</dd>
+      <dt>标签</dt><dd>{% for tag in post.tags.all %}<span class="tag">{{ tag.name }}</span> {% empty %}无{% endfor %}</dd>
+      <dt>正文长度</dt><dd>{{ post.content|length }} 字</dd>
+    </dl>
+    <p><a class="btn btn-sm" href="{{ post.get_absolute_url }}">打开这篇文章 →</a></p>
+  {% else %}
+    <p class="muted">还没有文章数据，运行 <code>python manage.py seed_demo</code> 后再看。</p>
+  {% endif %}
+</div>
+{% endblock %}

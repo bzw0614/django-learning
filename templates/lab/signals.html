@@ -1,0 +1,82 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}信号 · {{ site_name }}{% endblock %}
+{% block lab_title %}信号{% endblock %}
+{% block lab_intro %}内置信号 post_save / user_logged_in，以及自定义信号 lab_ping 的发送与接收。{% endblock %}
+{% block lab_chapter %}10{% endblock %}
+{% block lab_file %}core/signals.py · core/models.py → SignalLog{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>① 触发内置信号 post_save</h2>
+    <p class="muted small">保存一条 Feedback 后，<code>core/signals.py</code> 中的接收器会自动写一条日志。</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="feedback">
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.rating %}
+      {% include "partials/form_field.html" with field=form.message %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">保存并触发 post_save</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>② 发送自定义信号 lab_ping</h2>
+    <p class="muted small">自定义信号只需要一个 <code>Signal()</code> 实例，发送用 <code>send()</code>，接收用 <code>@receiver(lab_ping)</code>。</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ping">
+      <div class="form-field">
+        <label for="id_ping_message">要发送的消息</label>
+        <input type="text" id="id_ping_message" name="message" placeholder="随便写点什么">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">发送 lab_ping</button>
+      </div>
+    </form>
+    <pre class="mt-2"><code class="language-python"># 定义
+lab_ping = Signal()
+
+# 接收
+@receiver(lab_ping)
+def log_lab_ping(sender, message="", **kwargs):
+    SignalLog.objects.create(event="lab_ping", detail=message)
+
+# 发送
+lab_ping.send(sender=__name__, message="hello")</code></pre>
+  </div>
+</div>
+
+<div class="demo-panel">
+  <h2><span class="step">3</span>信号日志（共 {{ received_count }} 条，展示最近 12 条）</h2>
+  {% if logs %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>信号</th><th>详情</th><th>时间</th></tr></thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td><span class="badge badge-info">{{ log.event }}</span></td>
+              <td>{{ log.detail }}</td>
+              <td class="small">{{ log.created_at|date:"H:i:s" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">还没有信号日志。上面两个表单各提交一次试试。</p>
+  {% endif %}
+  <p class="small muted mt-2">登录 / 退出账号也会触发 <code>user_logged_in</code> / <code>user_logged_out</code> 并写入日志。</p>
+</div>
+
+<div class="note warn">
+  <p class="note-title">信号的适用边界</p>
+  信号适合「通知型、可延迟、失败不影响主流程」的副作用（记日志、清缓存、发通知）。
+  业务核心逻辑不要藏在信号里——读代码的人很难发现，调试时也很痛苦。
+  复杂场景优先考虑显式调用或任务队列。
+</div>
+{% endblock %}

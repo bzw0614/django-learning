@@ -1,0 +1,62 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}文件上传 · {{ site_name }}{% endblock %}
+{% block lab_title %}文件上传{% endblock %}
+{% block lab_intro %}multipart 表单、扩展名与大小校验、MEDIA_ROOT 存储，以及上传后如何访问。{% endblock %}
+{% block lab_chapter %}11{% endblock %}
+{% block lab_file %}core/forms.py → UploadForm · core/views.py → lab_upload{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>上传一个文件</h2>
+    <p class="muted small">允许：图片 / txt / md / pdf / zip，最大 2MB。校验逻辑在 <code>UploadForm.clean_file()</code>。</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "partials/form_field.html" with field=form.file %}
+      {% include "partials/form_field.html" with field=form.description %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">上传</button>
+      </div>
+    </form>
+    <p class="small muted mt-2">存储目录：<code>{{ upload_dir }}</code></p>
+  </div>
+
+  <div class="card">
+    <h2>已上传文件</h2>
+    {% if files %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>文件名</th><th>大小</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for file in files %}
+              <tr>
+                <td class="small mono">{{ file.name }}</td>
+                <td>{{ file.size_kb }} KB</td>
+                <td><a class="small" href="{{ file.url }}" target="_blank" rel="noopener">打开 ↗</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">还没有上传过文件。</p>
+    {% endif %}
+    <p class="small muted mt-2">
+      开发环境由 <code>config/urls.py</code> 里的 <code>static(settings.MEDIA_URL, ...)</code> 提供访问；
+      生产环境应交给 Nginx / 对象存储。
+    </p>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">关键点</p>
+  <ul>
+    <li>表单必须带 <code>enctype="multipart/form-data"</code>，否则 <code>request.FILES</code> 是空的。</li>
+    <li>视图里用 <code>UploadForm(request.POST, request.FILES)</code> 接收文件。</li>
+    <li>文件名要做清洗/重命名，避免路径穿越与重名覆盖；本项目用时间戳前缀。</li>
+    <li>图片上传到 <code>ImageField</code> 时 Django 会用 Pillow 校验它确实是图片（见博客文章封面）。</li>
+    <li>生产环境建议校验真实 MIME 类型、限制并发、把文件放到对象存储或独立域名。</li>
+  </ul>
+</div>
+{% endblock %}

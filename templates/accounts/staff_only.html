@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}仅 staff 可访问 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>🔒 仅 staff 可访问</h1>
+    <p class="sub">你能看到这个页面，说明当前账号 <code>{{ user.username }}</code> 拥有 staff 权限。</p>
+  </div>
+  <span class="badge badge-warn">受限页面</span>
+</div>
+
+<div class="note tip">
+  <p class="note-title">它是怎么被保护的？</p>
+  <pre><code class="language-python">@login_required
+def staff_only(request):
+    if not request.user.is_staff:
+        raise PermissionDenied("只有 staff 可以访问")
+    return render(request, "accounts/staff_only.html")</code></pre>
+</div>
+
+<p>
+  <a class="btn" href="{% url 'accounts:permission' %}">← 返回权限演示</a>
+  <a class="btn" href="/admin/">进入管理后台</a>
+</p>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}{{ current.no }} {{ current.title }} · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'core:home' %}">学习中心</a><span class="sep">/</span>
+  <a href="{% url 'core:docs_index' %}">文档中心</a><span class="sep">/</span>
+  <span>第 {{ current.no }} 章</span>
+</div>
+
+<div class="docs-layout">
+  <aside class="docs-sidebar">
+    <div class="docs-nav">
+      <p class="docs-nav-title">章节目录</p>
+      {% for chapter in chapters %}
+        <a class="docs-nav-link {% if chapter.slug == current.slug %}active{% endif %}"
+           href="{% url 'core:docs_detail' chapter.slug %}">
+          <span class="docs-nav-no">{{ chapter.no }}</span>{{ chapter.title }}
+        </a>
+      {% endfor %}
+    </div>
+    {% if toc %}
+      <div class="docs-nav docs-toc">
+        <p class="docs-nav-title">本页目录</p>
+        {% for item in toc %}
+          <a class="toc-link toc-level-{{ item.level }}" href="#{{ item.id }}">{{ item.title }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </aside>
+
+  <article class="docs-main">
+    <p class="eyebrow">第 {{ current.no }} 章</p>
+    <h1 class="docs-title">{{ current.title }}</h1>
+    <p class="muted">{{ current.summary }}</p>
+    <p class="small muted">源码文件：<code>docs/{{ current.file }}</code>{% if current.lab %} · <a href="{% url current.lab %}">打开对应实验 →</a>{% endif %}</p>
+    <hr>
+    <div class="prose">{{ content|safe }}</div>
+
+    <nav class="docs-pager">
+      {% if prev_chapter %}
+        <a class="docs-pager-item" href="{% url 'core:docs_detail' prev_chapter.slug %}">
+          <span class="small muted">← 上一章</span>
+          <strong>{{ prev_chapter.no }} {{ prev_chapter.title }}</strong>
+        </a>
+      {% else %}<span></span>{% endif %}
+      {% if next_chapter %}
+        <a class="docs-pager-item next" href="{% url 'core:docs_detail' next_chapter.slug %}">
+          <span class="small muted">下一章 →</span>
+          <strong>{{ next_chapter.no }} {{ next_chapter.title }}</strong>
+        </a>
+      {% endif %}
+    </nav>
+  </article>
+</div>
+{% endblock %}

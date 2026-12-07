@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}文档中心 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>📚 文档中心</h1>
+    <p class="sub">21 章中文教程，源码位于 <code>docs/</code> 目录，也可以直接在浏览器里阅读。</p>
+  </div>
+  <span class="badge">{{ chapters|length }} 章</span>
+</div>
+
+<div class="note">
+  <p class="note-title">阅读建议</p>
+  每一章都按「学习目标 → 核心概念 → 源码位置 → 动手练习 → 自测题」组织。
+  时间有限时，优先读 01、04、05、06、09、16 这六章，它们覆盖了 Django 日常开发 80% 的内容。
+</div>
+
+<div class="chapter-list">
+  {% for chapter in chapters %}
+    <div class="chapter-item">
+      <span class="chapter-no">{{ chapter.no }}</span>
+      <div>
+        <a class="chapter-title" href="{% url 'core:docs_detail' chapter.slug %}">{{ chapter.title }}</a>
+        <div class="small muted">{{ chapter.summary }}</div>
+      </div>
+      {% if chapter.lab %}
+        <a class="badge" href="{% url chapter.lab %}">实验 ↗</a>
+      {% endif %}
+      <a class="small" href="{% url 'core:docs_detail' chapter.slug %}">阅读 →</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

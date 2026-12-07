@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="flex items-center gap-2">
+    {% if user.avatar %}
+      <img class="avatar avatar-lg" src="{{ user.avatar.url }}" alt="{{ user.display_name }}">
+    {% else %}
+      <div class="avatar avatar-lg avatar-fallback">{{ user.display_name|first }}</div>
+    {% endif %}
+    <div>
+      <h1 class="mb-0">{{ user.display_name }}</h1>
+      <p class="sub">@{{ user.username }}{% if user.bio %} · {{ user.bio|truncatechars:40 }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="flex gap-1 wrap">
+    <a class="btn btn-sm" href="{% url 'accounts:password_change' %}">修改密码</a>
+    <a class="btn btn-sm" href="{% url 'accounts:permission' %}">权限演示</a>
+    <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+      {% csrf_token %}<button class="btn btn-sm" type="submit">退出登录</button>
+    </form>
+  </div>
+</div>
+
+<div class="stat-row mb-3">
+  <div class="stat">
+    <div class="stat-value">{{ post_count }}</div>
+    <div class="stat-label">我的文章</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ comment_count }}</div>
+    <div class="stat-label">我的评论</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ liked_count }}</div>
+    <div class="stat-label">我点赞的文章</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value">{{ profile.member_days }}</div>
+    <div class="stat-label">加入天数</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>编辑资料</h2>
+    <p class="muted small">这一页同时提交两个 ModelForm：UserForm 与 ProfileForm。</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <h3 class="form-section-title">账号资料（User）</h3>
+      {{ user_form.non_field_errors }}
+      {% for field in user_form %}
+        {% include "partials/form_field.html" with field=field %}
+      {% endfor %}
+
+      <h3 class="form-section-title">扩展资料（Profile · 一对一）</h3>
+      {{ profile_form.non_field_errors }}
+      {% for field in profile_form %}
+        {% include "partials/form_field.html" with field=field %}
+      {% endfor %}
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">保存修改</button>
+        <a class="btn" href="{% url 'accounts:profile' %}">取消</a>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>账号信息</h2>
+      <dl class="kv">
+        <dt>用户名</dt><dd><code>{{ user.username }}</code></dd>
+        <dt>邮箱</dt><dd>{{ user.email|default:"（未填写）" }}</dd>
+        <dt>注册时间</dt><dd>{{ user.date_joined|date:"Y-m-d H:i" }}</dd>
+        <dt>最近登录</dt><dd>{{ user.last_login|date:"Y-m-d H:i"|default:"—" }}</dd>
+        <dt>身份</dt>
+        <dd>
+          {% if user.is_superuser %}<span class="badge badge-danger">超级管理员</span>
+          {% elif user.is_staff %}<span class="badge badge-warn">staff</span>
+          {% else %}<span class="badge">普通用户</span>{% endif %}
+        </dd>
+        <dt>所在分组</dt>
+        <dd>{% for group in groups %}<span class="tag">{{ group.name }}</span>{% empty %}<span class="muted">无</span>{% endfor %}</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>拥有的权限（{{ permissions|length }}）</h2>
+      {% if permissions %}
+        <p>{% for perm in permissions %}<span class="tag mono">{{ perm }}</span> {% endfor %}</p>
+      {% else %}
+        <p class="muted">普通用户默认没有任何模型权限，只具备「登录用户」的基础能力。</p>
+      {% endif %}
+      <p class="small muted">staff 只是「可以进入后台」的标记；具体能操作哪些模型由用户/分组的模型权限决定。只有超级管理员（superuser）默认拥有全部权限，可在 <a href="/admin/">后台</a> 的用户/分组页面调整。</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

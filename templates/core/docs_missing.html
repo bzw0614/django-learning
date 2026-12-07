@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}文档尚未就绪 · {{ site_name }}{% endblock %}
+
+{% block content %}
+<section class="error-page">
+  <p class="error-code">📄</p>
+  <h1>第 {{ chapter.no }} 章文档还没有生成</h1>
+  <p class="muted">
+    预期文件：<code>{{ doc_path }}</code>。<br>
+    请检查 <code>docs/</code> 目录，或先阅读其它章节。
+  </p>
+  <p><a class="btn btn-primary" href="{% url 'core:docs_index' %}">返回文档中心</a></p>
+</section>
+{% endblock %}

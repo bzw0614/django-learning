@@ -1,0 +1,48 @@
+{% extends "lab/base_lab.html" %}
+
+{% block title %}类视图生命周期 · {{ site_name }}{% endblock %}
+{% block lab_title %}类视图生命周期{% endblock %}
+{% block lab_intro %}用一个自定义 TemplateView 记录 dispatch → get → get_context_data 的调用顺序，并打印类的继承链（MRO）。{% endblock %}
+{% block lab_chapter %}07{% endblock %}
+{% block lab_file %}core/views.py → LabCBVDemo{% endblock %}
+
+{% block lab_content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h2>调用了哪些方法？</h2>
+    <p class="muted small">每次刷新页面，下面的序列都会重新执行并记录：</p>
+    <ol class="lifecycle">
+      {% for step in lifecycle %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+    <dl class="kv">
+      <dt>当前视图类</dt><dd><code>{{ view_class }}</code></dd>
+      <dt>template_name</dt><dd><code>{{ template_name }}</code></dd>
+      <dt>URL 反向解析</dt><dd><code>{% url 'core:lab_cbv' %}</code></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>类的继承链（MRO）</h2>
+    <p class="muted small">Python 的方法解析顺序，决定了 <code>super()</code> 会去找哪个实现：</p>
+    <p>
+      {% for cls in mro %}<span class="tag">{{ cls }}</span>{% if not forloop.last %} ← {% endif %}{% endfor %}
+    </p>
+    <p>所以 <code>LabCBVDemo</code> 只覆盖了自己关心的方法，其它行为来自 Django 的 <code>TemplateView</code> / <code>View</code>。</p>
+  </div>
+</div>
+
+<div class="note">
+  <p class="note-title">URLconf 里怎么挂类视图</p>
+  <pre><code class="language-python"># core/urls.py
+from .views import LabCBVDemo
+
+path("lab/cbv/", LabCBVDemo.as_view(), name="lab_cbv")</code></pre>
+  <p class="small muted"><code>as_view()</code> 会返回一个真正的函数视图：它创建类实例、调用 <code>dispatch()</code>、按请求方法分发到 <code>get()</code> / <code>post()</code>。</p>
+</div>
+
+<div class="note tip">
+  <p class="note-title">本章重点</p>
+  CBV 不是必须的，但 <code>ListView</code> / <code>DetailView</code> / <code>CreateView</code> 能省掉大量分页、查对象、表单保存的重复代码。
+  项目里的博客就是 CBV 的完整实战，见 <code>blog/views.py</code>。
+</div>
+{% endblock %}
