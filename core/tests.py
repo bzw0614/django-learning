@@ -54,7 +54,6 @@ class PublicPageTests(TestCase):
             "core:lab_cache",
             "core:lab_cache_page",
             "core:lab_session",
-            "core:lab_upload",
             "core:lab_pagination",
             "core:lab_signals",
             "core:lab_messages",
@@ -65,6 +64,18 @@ class PublicPageTests(TestCase):
             with self.subTest(url_name=name):
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200, msg=f"{name} 返回了 {response.status_code}")
+
+    def test_upload_lab_requires_login(self):
+        """上传实验需要登录：上传接口必须做身份校验。"""
+        response = self.client.get(reverse("core:lab_upload"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response.url)
+
+    def test_upload_lab_available_after_login(self):
+        uploader = User.objects.create_user(username="uploader", password="LearnDjango2024")
+        self.client.force_login(uploader)
+        response = self.client.get(reverse("core:lab_upload"))
+        self.assertEqual(response.status_code, 200)
 
     def test_lab_pagination_handles_invalid_page(self):
         """实验室用 Paginator.get_page()，非法页码会兜底到第一页。"""
@@ -187,6 +198,11 @@ class MarkdownUtilsTests(TestCase):
     def test_unsafe_link_protocol_is_ignored(self):
         html, _ = render_markdown("[点我](javascript:alert(1))")
         self.assertNotIn("javascript:", html)
+
+    def test_double_quotes_are_escaped(self):
+        html, _ = render_markdown('他说："你好"')
+        self.assertIn("&quot;", html)
+        self.assertNotIn('"你好"', html)
 
 
 class TemplateTagTests(TestCase):

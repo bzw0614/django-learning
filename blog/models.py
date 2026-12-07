@@ -86,6 +86,24 @@ class PostQuerySet(models.QuerySet):
             | models.Q(tags__name__icontains=keyword)
         ).distinct()
 
+    def visible_to(self, user):
+        """按访问者身份过滤可见文章。
+
+        - 匿名用户：只看已发布；
+        - 普通登录用户：已发布 + 自己的草稿；
+        - staff：全部（方便后台/管理场景预览他人草稿）。
+
+        把这条规则收敛在 QuerySet 方法里，详情页、评论、点赞、API 都复用，
+        避免各处分别写 Q 条件而出现越权。
+        """
+        if user is not None and user.is_authenticated:
+            if user.is_staff:
+                return self
+            return self.filter(
+                models.Q(status=self.model.Status.PUBLISHED) | models.Q(author=user)
+            )
+        return self.published()
+
 
 class PublishedManager(models.Manager.from_queryset(PostQuerySet)):
     """自定义 Manager：Post.published.all() 永远只包含已发布文章。"""

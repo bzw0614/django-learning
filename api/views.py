@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAdminUser, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 
 from blog.models import Category, Comment, Post, Tag
@@ -45,17 +45,13 @@ class PostViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
 
     def get_queryset(self):
-        queryset = (
-            Post.objects.select_related("author", "category").prefetch_related("tags")
-        )
         user = self.request.user
-        if not user.is_authenticated:
-            queryset = queryset.published()
-        elif not user.is_staff:
-            # 普通登录用户：公开文章 + 自己的草稿
-            queryset = queryset.filter(
-                Q(status=Post.Status.PUBLISHED) | Q(author=user)
-            )
+        # visible_to() 与网页端共用同一套可见性规则（匿名/作者/staff 各不相同）
+        queryset = (
+            Post.objects.select_related("author", "category")
+            .prefetch_related("tags")
+            .visible_to(user)
+        )
 
         params = self.request.query_params
         search = params.get("search", "").strip()
@@ -127,7 +123,18 @@ class CommentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
 
     def get_queryset(self):
+        user = self.request.user
         queryset = Comment.objects.filter(active=True).select_related("author", "post")
+        # 草稿的评论只对作者本人和 staff 可见，避免匿名用户在评论接口里
+        # 通过 post_title 看到未发布文章的标题。
+        if user.is_authenticated:
+            if not user.is_staff:
+                queryset = queryset.filter(
+                    Q(post__status=Post.Status.PUBLISHED) | Q(post__author=user)
+                )
+        else:
+            queryset = queryset.filter(post__status=Post.Status.PUBLISHED)
+
         post_id = self.request.query_params.get("post")
         if post_id:
             queryset = queryset.filter(post_id=post_id)
@@ -152,10 +159,11 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
-    """用户接口：只读列表/详情，外加 /me 当前用户。"""
+    """用户接口：列表/详情仅 staff 可见（避免匿名枚举邮箱），/me 供登录用户。"""
 
     queryset = User.objects.order_by("-date_joined")
     serializer_class = UserSerializer
+    permission_classes = [IsAdminUser]
 
     @action(detail=False, methods=["get"], permission_classes=[IsAuthenticated])
     def me(self, request):

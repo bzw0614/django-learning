@@ -15,6 +15,7 @@ import logging
 import django
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.files.storage import FileSystemStorage
 from django.core.paginator import Paginator
@@ -541,8 +542,13 @@ def lab_session(request):
 # ===========================================================================
 # 实验 8：文件上传（docs/11）
 # ===========================================================================
+@login_required
 def lab_upload(request):
-    """表单上传文件到 MEDIA_ROOT/uploads/，并校验大小与扩展名。"""
+    """表单上传文件到 MEDIA_ROOT/uploads/，并校验大小与扩展名。
+
+    登录后才能上传：真实项目里上传接口必须做身份校验，否则任何人都能往
+    服务器磁盘写文件（本实验从第 11 章开始就演示这条底线）。
+    """
     upload_root = settings.MEDIA_ROOT / "uploads"
     storage = FileSystemStorage(
         location=upload_root,

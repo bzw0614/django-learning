@@ -94,12 +94,13 @@ class PostDetailView(DetailView):
     context_object_name = "post"
 
     def get_queryset(self):
-        queryset = Post.objects.select_related("author", "category").prefetch_related("tags")
-        user = self.request.user
-        if user.is_authenticated:
-            # 作者本人可以预览自己的草稿
-            return queryset.filter(Q(status=Post.Status.PUBLISHED) | Q(author=user))
-        return queryset.published()
+        # visible_to() 统一决定「谁能看到哪些文章」：匿名只看已发布，
+        # 作者看自己的草稿，staff 可以预览所有草稿（修复编辑后跳回 404 的问题）。
+        return (
+            Post.objects.select_related("author", "category")
+            .prefetch_related("tags")
+            .visible_to(self.request.user)
+        )
 
     def get_object(self, queryset=None):
         post = super().get_object(queryset)
@@ -209,8 +210,11 @@ class MyPostsView(LoginRequiredMixin, ListView):
 @login_required
 @require_POST
 def comment_create(request, slug):
-    """只接受 POST 的评论提交；校验失败时用 messages 提示并重定向回文章。"""
-    post = get_object_or_404(Post, slug=slug)
+    """只接受 POST 的评论提交；校验失败时用 messages 提示并重定向回文章。
+
+    用 visible_to() 取文章：匿名/他人不能对草稿评论，也拿不到草稿详情。
+    """
+    post = get_object_or_404(Post.objects.visible_to(request.user), slug=slug)
     form = CommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
@@ -230,8 +234,11 @@ def comment_create(request, slug):
 @login_required
 @require_POST
 def post_like(request, slug):
-    """点赞/取消点赞：AJAX 返回 JSON，普通表单提交则重定向回文章。"""
-    post = get_object_or_404(Post, slug=slug)
+    """点赞/取消点赞：AJAX 返回 JSON，普通表单提交则重定向回文章。
+
+    同样通过 visible_to() 限制：只能给「自己看得到的文章」点赞。
+    """
+    post = get_object_or_404(Post.objects.visible_to(request.user), slug=slug)
     if post.likes.filter(pk=request.user.pk).exists():
         post.likes.remove(request.user)
         liked = False

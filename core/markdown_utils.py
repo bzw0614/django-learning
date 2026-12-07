@@ -38,8 +38,12 @@ def _slugify_heading(text: str, used: set[str]) -> str:
 
 
 def _inline(text: str) -> str:
-    """行内语法：先转义，再替换；链接地址做白名单校验。"""
-    text = html.escape(text, quote=False)
+    """行内语法：先转义，再替换；链接地址做白名单校验。
+
+    quote=True 会把双引号转义成 &quot;，避免文档里的 URL 或普通文本
+    破坏我们后续拼接的 HTML 属性（防御性编程，当前文档来源可信）。
+    """
+    text = html.escape(text, quote=True)
 
     def link_repl(match: re.Match) -> str:
         label, url = match.group(1), match.group(2)

@@ -213,6 +213,35 @@ class CommentApiTests(ApiTestBase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_cannot_comment_on_others_draft(self):
+        """越权评论他人草稿应被 Serializer 拒绝。"""
+        self.client.force_authenticate(user=self.other)
+        response = self.client.post(
+            reverse("api:comment-list"),
+            {"post": self.draft.pk, "body": "越权评论草稿"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("post", response.json())
+
+    def test_author_can_comment_on_own_draft(self):
+        self.client.force_authenticate(user=self.author)
+        response = self.client.post(
+            reverse("api:comment-list"),
+            {"post": self.draft.pk, "body": "作者给自己的草稿留言"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.json())
+
+    def test_draft_comments_hidden_from_anonymous(self):
+        Comment.objects.create(post=self.draft, author=self.author, body="草稿下的评论")
+        response = self.client.get(reverse("api:comment-list"), {"post": self.draft.pk})
+        self.assertEqual(response.json()["count"], 0)
+
+        self.client.force_authenticate(user=self.author)
+        response = self.client.get(reverse("api:comment-list"), {"post": self.draft.pk})
+        self.assertEqual(response.json()["count"], 1)
+
 
 class MetaApiTests(ApiTestBase):
     def test_api_root(self):
@@ -221,11 +250,18 @@ class MetaApiTests(ApiTestBase):
         data = response.json()
         self.assertIn("posts", data)
 
-    def test_user_list_and_me(self):
+    def test_user_list_requires_staff(self):
+        """用户列表含邮箱，匿名/普通用户不可访问；staff 可以。"""
+        response = self.client.get(reverse("api:user-list"))
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_authenticate(user=self.staff)
         response = self.client.get(reverse("api:user-list"))
         self.assertEqual(response.status_code, 200)
         self.assertGreaterEqual(response.json()["count"], 3)
+        self.assertIn("email", response.json()["results"][0])
 
+    def test_me(self):
         self.client.force_authenticate(user=self.author)
         response = self.client.get(reverse("api:user-me"))
         self.assertEqual(response.status_code, 200)

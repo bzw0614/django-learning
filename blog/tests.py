@@ -153,6 +153,25 @@ class PostDetailViewTests(BlogTestData):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "草稿")
 
+    def test_staff_can_preview_others_draft(self):
+        """staff 可以预览他人的草稿（后台管理场景），修复编辑后跳回 404 的问题。"""
+        self.client.force_login(self.staff)
+        response = self.client.get(self.draft.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+
+    def test_staff_edit_redirect_target_is_accessible(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse("blog:post_edit", args=[self.draft.slug]),
+            {
+                "title": "staff 改过的草稿",
+                "content": LONG_CONTENT,
+                "status": Post.Status.DRAFT,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.get(response.url).status_code, 200)
+
     def test_comment_form_and_comments(self):
         Comment.objects.create(post=self.post, author=self.other, body="第一条评论")
         response = self.client.get(self.post.get_absolute_url())
@@ -280,6 +299,29 @@ class CommentTests(BlogTestData):
         self.client.force_login(self.other)
         self.client.post(self.url, {"body": "嗯"})
         self.assertEqual(Comment.objects.count(), 0)
+
+    def test_cannot_comment_on_others_draft(self):
+        """草稿只能作者本人/ staff 参与，其他人不能评论（否则会泄露草稿内容）。"""
+        draft_url = reverse("blog:comment_create", args=[self.draft.slug])
+        self.client.force_login(self.other)
+        response = self.client.post(draft_url, {"body": "试图评论别人的草稿"})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Comment.objects.count(), 0)
+
+    def test_author_can_comment_on_own_draft(self):
+        draft_url = reverse("blog:comment_create", args=[self.draft.slug])
+        self.client.force_login(self.author)
+        response = self.client.post(draft_url, {"body": "作者给自己的草稿留个标记"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_cannot_like_others_draft(self):
+        self.client.force_login(self.other)
+        response = self.client.post(
+            reverse("blog:post_like", args=[self.draft.slug]),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 404)
 
     def test_inactive_comments_are_hidden(self):
         Comment.objects.create(post=self.post, author=self.other, body="隐藏的评论", active=False)

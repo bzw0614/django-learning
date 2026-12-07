@@ -190,7 +190,7 @@ django-learning/
 | 类视图 | `/lab/cbv/` | dispatch → get → get_context_data 调用顺序与 MRO |
 | 中间件 | `/lab/middleware/` | 请求耗时响应头、`/lab/` 访问日志落库 |
 | 信号 | `/lab/signals/` | post_save、user_logged_in、自定义 lab_ping |
-| 文件上传 | `/lab/upload/` | 大小/扩展名校验、MEDIA_ROOT 存储与访问 |
+| 文件上传 | `/lab/upload/` | 大小/扩展名校验、MEDIA_ROOT 存储与访问（需登录） |
 | 缓存 | `/lab/cache/` | 低层缓存、`{% cache %}` 片段缓存、`@cache_page` |
 | 会话 | `/lab/session/` | session 读写/清空、session_key、Cookie 写入删除 |
 | 分页 | `/lab/pagination/` | Paginator + 保留查询参数的分页组件 |
@@ -211,9 +211,9 @@ django-learning/
 | PATCH / DELETE | `/api/v1/posts/{slug}/` | 修改/删除（作者或 staff） |
 | POST | `/api/v1/posts/{slug}/like/` | 点赞/取消点赞 |
 | GET | `/api/v1/posts/{slug}/comments/` | 该文章评论 |
-| GET | `/api/v1/comments/?post=<id>` | 评论列表 |
+| GET | `/api/v1/comments/?post=<id>` | 评论列表（他人草稿的评论不可见） |
 | GET | `/api/v1/categories/`、`/api/v1/tags/` | 分类、标签 |
-| GET | `/api/v1/users/`、`/api/v1/users/me/` | 用户列表、当前用户 |
+| GET | `/api/v1/users/`、`/api/v1/users/me/` | 用户列表（需 staff）、当前用户（需登录） |
 | POST | `/api/v1/auth/token/` | 用用户名密码换取 Token |
 
 获取并携带 Token：
@@ -227,7 +227,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/token/ \
 curl -X POST http://127.0.0.1:8000/api/v1/posts/ \
      -H "Authorization: Token <你的token>" \
      -H "Content-Type: application/json" \
-     -d '{"title":"我的第一篇 API 文章","content":"这是通过 REST API 创建的文章正文，长度需要超过五十个字符才能发布。","status":"published"}'
+     -d '{"title":"我的第一篇 API 文章","content":"这是一篇通过 REST API 创建的文章。正文长度需要超过五十个字符才能成功发布，因此这里多写几句话来满足校验规则；同时这段示例也顺便演示了序列化器的字段校验行为。","status":"published"}'
 ```
 
 PowerShell 等价写法：
@@ -310,7 +310,7 @@ PostgreSQL 同理，设置 `DB_ENGINE=postgres` 并安装 `psycopg[binary]`。
 ## 测试
 
 ```bash
-python manage.py test                 # 110 个测试
+python manage.py test                 # 122 个测试
 python manage.py test --verbosity 2   # 显示每个用例
 ```
 

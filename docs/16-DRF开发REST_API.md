@@ -264,7 +264,7 @@ def like(self, request, slug=None):
 
 `comments` action 则演示了在自定义接口里复用分页器：`self.paginate_queryset(queryset)` 拿到当前页，再 `self.get_paginated_response(data)` 组装带 `count/next/previous` 的响应。这样自定义 action 的分页格式和标准列表接口保持一致。
 
-`users/me/` 是 `detail=False` 的典型例子：URL 是 `/api/v1/users/me/`，返回当前登录用户的信息，比让客户端自己拼接用户 id 更安全。
+> 注意：评论接口做了两层可见性保护。`CommentSerializer.validate_post()` 只允许评论已发布文章或自己的草稿；`CommentViewSet.get_queryset()` 会把他人草稿下的评论过滤掉，避免通过 `post_title` 泄露未发布内容。`users/me/` 是 `detail=False` 的典型例子：URL 是 `/api/v1/users/me/`，返回当前登录用户的信息，比让客户端自己拼接用户 id 更安全；而 `users/` 列表含邮箱字段，因此 `UserViewSet` 要求 staff 权限。
 
 ### 16.13 Browsable API：浏览器里的接口调试器
 
@@ -291,7 +291,7 @@ $token.token
 
 # 带 Token 创建文章
 $headers = @{ Authorization = "Token $($token.token)" }
-$post = '{"title": "从 API 创建的文章", "content": "这是一段超过五十个字符的正文，用来演示 DRF 的创建接口与校验规则。", "status": "published"}'
+$post = '{"title": "从 API 创建的文章", "content": "这是一篇通过 REST API 创建的文章。正文长度需要超过五十个字符才能成功发布，因此这里多写几句话来满足校验规则；同时这段示例也顺便演示了序列化器的字段校验行为，方便你复制后直接测试。", "status": "published"}'
 Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/posts/" -Method Post -Headers $headers -ContentType "application/json" -Body $post
 ```
 
@@ -299,7 +299,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/posts/" -Method Post -Heade
 # 等价的 curl.exe 写法
 curl.exe "http://127.0.0.1:8000/api/v1/posts/?page_size=2"
 curl.exe -X POST "http://127.0.0.1:8000/api/v1/auth/token/" -H "Content-Type: application/json" -d "{\"username\":\"student\",\"password\":\"learn123456\"}"
-curl.exe -X POST "http://127.0.0.1:8000/api/v1/posts/" -H "Authorization: Token <token>" -H "Content-Type: application/json" -d "{\"title\":\"API 文章\",\"content\":\"正文...\",\"status\":\"draft\"}"
+curl.exe -X POST "http://127.0.0.1:8000/api/v1/posts/" -H "Authorization: Token <token>" -H "Content-Type: application/json" -d "{\"title\":\"API 文章\",\"content\":\"这是一篇通过 curl 创建的草稿文章，正文超过二十个字即可保存为草稿。\",\"status\":\"draft\"}"
 ```
 
 常见状态码要能一眼看懂：200 查询成功、201 创建成功、204 删除成功、400 参数校验失败、401 认证失败（Token 无效）、403 已认证但无权限或未登录、404 对象不存在、429 触发限流。
@@ -317,7 +317,7 @@ curl.exe -X POST "http://127.0.0.1:8000/api/v1/posts/" -H "Authorization: Token 
 
 ## 源码位置与逐段解析
 
-- `api/serializers.py`：七类序列化器的完整定义，重点看 `PostListSerializer`/`PostDetailSerializer` 的继承、`PostWriteSerializer` 的校验、`SlugRelatedField` 的用法、`CommentSerializer` 的只读作者。
+- `api/serializers.py`：八类序列化器的完整定义，重点看 `PostListSerializer`/`PostDetailSerializer` 的继承、`PostWriteSerializer` 的校验、`SlugRelatedField` 的用法、`CommentSerializer` 的只读作者与 `validate_post()`。
 - `api/views.py`：`PostViewSet` 的查询集过滤与排序、`get_serializer_class` 的分派、`create` 的重写、`like`/`comments` 两个 action；三个 `ReadOnlyModelViewSet` 与 `users/me/`。
 - `api/urls.py`：`DefaultRouter` 注册五个资源、`basename` 命名、`/v1/auth/token/` 与 `/v1/` 的挂载方式，以及文件头部完整的 URL 清单。
 - `api/permissions.py`：`IsAuthorOrReadOnly` 的 `has_object_permission` 与 `IsStaffOrReadOnly` 的 `has_permission`，对比两种权限方法的使用场景。

@@ -179,3 +179,17 @@ class CommentSerializer(serializers.ModelSerializer):
         if len(body) > 500:
             raise serializers.ValidationError("评论最多 500 个字符。")
         return body
+
+    def validate_post(self, value):
+        """只能评论「已发布」或「自己的」草稿文章，防止对他人草稿留言。"""
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if value.status == Post.Status.DRAFT:
+            allowed = bool(
+                user
+                and user.is_authenticated
+                and (value.author_id == user.pk or user.is_staff)
+            )
+            if not allowed:
+                raise serializers.ValidationError("只能评论已发布的文章。")
+        return value
